@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { MIN_PASSWORD, USERNAME_RULES } from './username'
+import { usePageTitle } from '../ui/usePageTitle'
 import './LoginPage.css'
 
 type Mode = 'login' | 'signup'
@@ -16,6 +17,7 @@ export function LoginPage() {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  usePageTitle(user ? 'Your account' : mode === 'login' ? 'Log in' : 'Create account')
 
   if (!configured) {
     return (

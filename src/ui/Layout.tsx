@@ -1,10 +1,12 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth } from '../auth/authContext'
 import { ImportPrompt } from '../auth/ImportPrompt'
 import './Layout.css'
 
 export function Layout() {
   const { configured, user, signOut } = useAuth()
+  const location = useLocation()
 
   return (
     <div className="layout">
@@ -33,7 +35,9 @@ export function Layout() {
       </header>
       <main className="content">
         <ImportPrompt />
-        <Outlet />
+        <ErrorBoundary key={location.pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   )

@@ -23,7 +23,8 @@
 
 .analyzer-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) 2fr;
+  /* minmax(0, …) lets columns shrink below their content (e.g. a long song title in a dropdown). */
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
   gap: var(--space-4);
   align-items: start;
   margin-top: var(--space-3);
@@ -31,7 +32,7 @@
 
 @media (max-width: 860px) {
   .analyzer-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -64,3 +64,41 @@
   background: var(--accent-2);
   border-color: var(--accent-2);
 }
+
+/* Phones: one compact row, so the bar covers as little of the grid as possible. */
+@media (max-width: 640px) {
+  .transport {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    bottom: var(--space-2);
+    padding: 6px var(--space-2);
+  }
+
+  .transport-play {
+    width: 40px;
+    height: 40px;
+    flex: none;
+  }
+
+  .transport-stop {
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+
+  .transport-position {
+    min-width: 0;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .transport-position .muted,
+  .transport-bpm {
+    display: none;
+  }
+
+  .toggle {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+  }
+}

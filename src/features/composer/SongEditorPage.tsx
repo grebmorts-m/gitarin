@@ -11,9 +11,11 @@ import { SongGrid } from './SongGrid'
 import type { Ghost, GridApi } from './SongGrid'
 import { chordColor } from './chordColors'
 import { TransportBar } from './TransportBar'
+import { TitleField } from './TitleField'
 import { player } from '../../audio/player'
 import type { PlayOptions } from '../../audio/player'
 import { useLocalStorage } from '../../ui/useLocalStorage'
+import { usePageTitle } from '../../ui/usePageTitle'
 import './SongEditorPage.css'
 
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
@@ -30,6 +32,7 @@ export function SongEditorPage() {
   const { id } = useParams()
   const { status, songs, update, saveError } = useSongStore()
   const song = songs.find((s) => s.id === id)
+  usePageTitle(status === 'loading' ? null : song ? song.title || 'Untitled song' : 'Song not found')
 
   if (status === 'loading') return <p className="muted">Loading…</p>
   if (!song) {
@@ -174,15 +177,7 @@ function Editor({ song, update, saveError }: EditorProps) {
         </span>
       </div>
 
-      <input
-        className="title-input"
-        type="text"
-        aria-label="Song title"
-        value={song.title}
-        maxLength={LIMITS.maxTitle}
-        placeholder="Untitled song"
-        onChange={(e) => update((x) => ({ ...x, title: e.target.value }))}
-      />
+      <TitleField value={song.title} onChange={(title) => update((x) => ({ ...x, title }))} />
 
       <div className="editor-toolbar">
         <TuningPicker tuning={song.tuning} onChange={(t) => update((x) => retune(x, t))} />

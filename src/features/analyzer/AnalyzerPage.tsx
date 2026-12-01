@@ -10,9 +10,11 @@ import { DEFAULT_FINDER, isFinderChord, toFinderChord } from './finderChord'
 import { AddToSong } from './AddToSong'
 import { ANALYZER_KEYS } from './analyzerState'
 import { nameForShape } from '../../songs'
+import { usePageTitle } from '../../ui/usePageTitle'
 import './AnalyzerPage.css'
 
 export function AnalyzerPage() {
+  usePageTitle('Chord analyzer')
   const [tuning, setTuning] = useLocalStorage(ANALYZER_KEYS.tuning, STANDARD_TUNING, isTuning)
   const [frets, setFrets] = useLocalStorage<Frets>(ANALYZER_KEYS.frets, MUTED, isFrets)
   const [finder, setFinder] = useLocalStorage(ANALYZER_KEYS.finder, DEFAULT_FINDER, isFinderChord)

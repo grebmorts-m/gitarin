@@ -37,3 +37,28 @@ describe('LocalRepo', () => {
     expect(await repo.list()).toEqual([])
   })
 })
+
+describe('LocalRepo.subscribe', () => {
+  it('reports writes from other tabs to its own key only', () => {
+    const listeners = new Map<string, (e: { key: string | null }) => void>()
+    const fakeWindow = {
+      addEventListener: (type: string, fn: (e: { key: string | null }) => void) => listeners.set(type, fn),
+      removeEventListener: (type: string) => listeners.delete(type),
+    }
+    const original = globalThis.window
+    Object.assign(globalThis, { window: fakeWindow })
+    try {
+      const repo = new LocalRepo(memoryStorage(), 'k')
+      let calls = 0
+      const stop = repo.subscribe(() => calls++)
+      listeners.get('storage')!({ key: 'k' })
+      listeners.get('storage')!({ key: 'other' })
+      listeners.get('storage')!({ key: null }) // localStorage.clear() in another tab
+      expect(calls).toBe(2)
+      stop()
+      expect(listeners.has('storage')).toBe(false)
+    } finally {
+      Object.assign(globalThis, { window: original })
+    }
+  })
+})

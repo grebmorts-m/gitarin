@@ -44,6 +44,9 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
 
   const refresh = useCallback(() => setLoadCount((n) => n + 1), [])
 
+  // Pick up changes made elsewhere, e.g. the same guest editing in another tab.
+  useEffect(() => repo.subscribe?.(refresh), [repo, refresh])
+
   const persist = useCallback(
     (id: string) => {
       timers.current.delete(id)

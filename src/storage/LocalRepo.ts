@@ -47,4 +47,14 @@ export class LocalRepo implements SongRepository {
   async remove(id: string): Promise<void> {
     this.write(this.read().filter((s) => s.id !== id))
   }
+
+  /** Other tabs writing the same key fire a "storage" event here (never for this tab's own writes). */
+  subscribe(onChange: () => void): () => void {
+    if (typeof window === 'undefined') return () => {}
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === this.key || e.key === null) onChange()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }
 }

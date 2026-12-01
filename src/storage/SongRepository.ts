@@ -10,4 +10,6 @@ export interface SongRepository {
   /** Creates or replaces a song. */
   save(song: Song): Promise<void>
   remove(id: string): Promise<void>
+  /** Optional: calls back when songs change outside this page (e.g. in another tab). Returns an unsubscribe. */
+  subscribe?(onChange: () => void): () => void
 }

@@ -3,11 +3,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { tuningLabel } from '../../theory'
 import { useSongStore } from '../../storage/songStoreContext'
 import { useAuth } from '../../auth/authContext'
+import { usePageTitle } from '../../ui/usePageTitle'
 import './SongsPage.css'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export function SongsPage() {
+  usePageTitle('Songs')
   const { status, songs, saveError, create, duplicate, remove } = useSongStore()
   const { configured, user } = useAuth()
   const navigate = useNavigate()

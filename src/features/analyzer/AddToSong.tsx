@@ -25,7 +25,9 @@ export function AddToSong({ name, frets, tuning, targetId, onTargetChange, onUse
   const { status, songs, create, update } = useSongStore()
   const [added, setAdded] = useState<{ songId: string; title: string; name: string; existed: boolean } | null>(null)
 
-  const target = songs.find((s) => s.id === targetId)
+  // No choice made yet (or the chosen song is gone): use the most recently edited song.
+  // A new song is only made when "+ New song" is picked on purpose.
+  const target = targetId === NEW_SONG ? undefined : (songs.find((s) => s.id === targetId) ?? songs[0])
   const value = target ? target.id : NEW_SONG
   const mismatch = target && !sameTuning(target.tuning, tuning)
 
@@ -52,7 +54,7 @@ export function AddToSong({ name, frets, tuning, targetId, onTargetChange, onUse
           value={value}
           onChange={(e) => {
             setAdded(null)
-            onTargetChange(e.target.value === NEW_SONG ? '' : e.target.value)
+            onTargetChange(e.target.value)
           }}
         >
           {songs.map((s) => (
