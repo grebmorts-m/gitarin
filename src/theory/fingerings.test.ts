@@ -87,5 +87,6 @@ describe('fingeringsFor: every result is a correct, playable voicing', () => {
         expect(fingers, label).toBeLessThanOrEqual(4)
       }
     }
-  })
+    // Exhaustive (every root × chord type): ~2 s locally, ~7 s on GitHub runners, so the 5 s default is too tight.
+  }, 30_000)
 })
