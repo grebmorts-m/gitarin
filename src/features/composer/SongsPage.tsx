@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { tuningLabel } from '../../theory'
 import { useSongStore } from '../../storage/songStoreContext'
+import { useAuth } from '../../auth/authContext'
 import './SongsPage.css'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export function SongsPage() {
-  const { status, songs, create, duplicate, remove } = useSongStore()
+  const { status, songs, saveError, create, duplicate, remove } = useSongStore()
+  const { configured, user } = useAuth()
   const navigate = useNavigate()
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
@@ -21,7 +23,22 @@ export function SongsPage() {
           + New song
         </button>
       </header>
-      <p className="muted songs-note">Saved in this browser. Log in (coming soon) to keep them in your account.</p>
+      <p className="muted songs-note">
+        {user ? (
+          <>Saved to your account ({user.username}).</>
+        ) : configured ? (
+          <>
+            Saved in this browser. <Link to="/login">Log in</Link> to keep them in your account and use them on other devices.
+          </>
+        ) : (
+          <>Saved in this browser.</>
+        )}
+      </p>
+      {saveError && (
+        <p className="error" role="alert">
+          {saveError}
+        </p>
+      )}
 
       {status === 'loading' && <p className="muted">Loading songs…</p>}
       {status === 'error' && <p className="error">Couldn't load your songs. Try reloading the page.</p>}

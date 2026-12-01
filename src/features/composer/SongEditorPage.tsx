@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { defaultLength, LIMITS, minBarsFor, newId, placeEvent, removeFromPalette, retune, setBars, setBpm, STEPS_PER_BAR, totalSteps } from '../../songs'
 import type { ChordEvent, Song } from '../../songs'
 import { useSongStore } from '../../storage/songStoreContext'
+import { useAuth } from '../../auth/authContext'
 import { TuningPicker } from '../../ui/TuningPicker'
 import { Palette } from './Palette'
 import { SongGrid } from './SongGrid'
@@ -51,6 +52,7 @@ interface EditorProps {
 }
 
 function Editor({ song, update, saveError }: EditorProps) {
+  const { user } = useAuth()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [armedId, setArmedId] = useState<string | null>(null)
   const [ghost, setGhost] = useState<Ghost | null>(null)
@@ -168,7 +170,7 @@ function Editor({ song, update, saveError }: EditorProps) {
           ← Songs
         </Link>
         <span className={`save-status ${saveError ? 'error' : 'muted'}`} role="status">
-          {saveError ? `Not saved: ${saveError}` : 'Saved in this browser'}
+          {saveError ? `Not saved: ${saveError}` : user ? 'Saved to your account' : 'Saved in this browser'}
         </span>
       </div>
 

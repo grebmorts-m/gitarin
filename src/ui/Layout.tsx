@@ -1,7 +1,11 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../auth/authContext'
+import { ImportPrompt } from '../auth/ImportPrompt'
 import './Layout.css'
 
 export function Layout() {
+  const { configured, user, signOut } = useAuth()
+
   return (
     <div className="layout">
       <header className="topbar">
@@ -13,10 +17,22 @@ export function Layout() {
           <NavLink to="/songs">Songs</NavLink>
         </nav>
         <div className="topbar-right">
-          <NavLink to="/login">Log in</NavLink>
+          {user ? (
+            <>
+              <NavLink to="/login" className="topbar-user" title="Your account">
+                {user.username}
+              </NavLink>
+              <button type="button" className="link-button" onClick={() => void signOut()}>
+                Log out
+              </button>
+            </>
+          ) : configured ? (
+            <NavLink to="/login">Log in</NavLink>
+          ) : null}
         </div>
       </header>
       <main className="content">
+        <ImportPrompt />
         <Outlet />
       </main>
     </div>

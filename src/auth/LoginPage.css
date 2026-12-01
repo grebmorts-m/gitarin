@@ -1,0 +1,73 @@
+.auth {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.auth-intro {
+  margin: 0 0 var(--space-4);
+  font-size: 0.9rem;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.auth-tabs button {
+  flex: 1;
+  background: transparent;
+  border-color: var(--border);
+}
+
+.auth-tabs button.is-active {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field > span {
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+
+.field small {
+  font-size: 0.78rem;
+}
+
+.auth-error {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+input[type='password'] {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+}
+
+.app-loading {
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--text-muted);
+}

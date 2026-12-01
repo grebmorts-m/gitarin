@@ -17,6 +17,8 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
   // The latest songs, readable synchronously inside callbacks.
   const songsRef = useRef<Song[]>([])
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  // Bumped by refresh() to load the list again.
+  const [loadCount, setLoadCount] = useState(0)
 
   const commit = useCallback((next: Song[]) => {
     songsRef.current = next
@@ -28,7 +30,9 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
     repo.list().then(
       (list) => {
         if (cancelled) return
-        commit(list)
+        // Songs with edits still waiting to be saved keep their in-memory version.
+        const merged = list.map((s) => (timers.current.has(s.id) ? (songsRef.current.find((x) => x.id === s.id) ?? s) : s))
+        commit(merged.sort(byUpdated))
         setStatus('ready')
       },
       () => !cancelled && setStatus('error'),
@@ -36,7 +40,9 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
     return () => {
       cancelled = true
     }
-  }, [repo, commit])
+  }, [repo, commit, loadCount])
+
+  const refresh = useCallback(() => setLoadCount((n) => n + 1), [])
 
   const persist = useCallback(
     (id: string) => {
@@ -116,15 +122,22 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
     async (id) => {
       clearTimeout(timers.current.get(id))
       timers.current.delete(id)
+      const removed = songsRef.current.find((s) => s.id === id)
       commit(songsRef.current.filter((s) => s.id !== id))
-      await repo.remove(id)
+      try {
+        await repo.remove(id)
+      } catch (e) {
+        // Put it back so the list matches what's actually stored.
+        if (removed) commit([...songsRef.current, removed].sort(byUpdated))
+        setSaveError(e instanceof Error ? `Couldn't delete: ${e.message}` : "Couldn't delete the song")
+      }
     },
     [commit, repo],
   )
 
   const value = useMemo(
-    () => ({ status, songs, saveError, create, update, duplicate, remove }),
-    [status, songs, saveError, create, update, duplicate, remove],
+    () => ({ status, songs, saveError, create, update, duplicate, remove, refresh }),
+    [status, songs, saveError, create, update, duplicate, remove, refresh],
   )
   return <SongStoreContext.Provider value={value}>{children}</SongStoreContext.Provider>
 }

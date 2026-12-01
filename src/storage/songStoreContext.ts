@@ -15,6 +15,8 @@ export interface SongStore {
   update: (id: string, change: (song: Song) => Song) => void
   duplicate: (id: string) => Song | null
   remove: (id: string) => Promise<void>
+  /** Reloads the list from storage (e.g. after importing songs). */
+  refresh: () => void
 }
 
 export const SongStoreContext = createContext<SongStore | null>(null)
