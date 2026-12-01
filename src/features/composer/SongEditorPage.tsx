@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { defaultLength, LIMITS, minBarsFor, newId, placeEvent, removeFromPalette, retune, setBars, setBpm, STEPS_PER_BAR, totalSteps } from '../../songs'
+import { addToPalette, defaultLength, describePosition, LIMITS, minBarsFor, newId, placeEvent, removeFromPalette, retune, setBars, setBpm, STEPS_PER_BAR, totalSteps } from '../../songs'
 import type { ChordEvent, Song } from '../../songs'
+import type { Frets } from '../../theory'
 import { useSongStore } from '../../storage/songStoreContext'
 import { useAuth } from '../../auth/authContext'
 import { TuningPicker } from '../../ui/TuningPicker'
@@ -12,6 +13,7 @@ import type { Ghost, GridApi } from './SongGrid'
 import { chordColor } from './chordColors'
 import { TransportBar } from './TransportBar'
 import { TitleField } from './TitleField'
+import { ChordPickerDialog } from './ChordPickerDialog'
 import { player } from '../../audio/player'
 import type { PlayOptions } from '../../audio/player'
 import { useLocalStorage } from '../../ui/useLocalStorage'
@@ -62,6 +64,8 @@ function Editor({ song, update, saveError }: EditorProps) {
   const [chip, setChip] = useState<{ x: number; y: number; chordId: string } | null>(null)
   // What's typed in the tempo box while editing; null shows the song's tempo.
   const [bpmDraft, setBpmDraft] = useState<string | null>(null)
+  // Step where the "add a chord" dialog will place its chord; null when closed.
+  const [pickerStep, setPickerStep] = useState<number | null>(null)
   const gridRef = useRef<GridApi>(null)
   // Latest song for pointer handlers that outlive a render.
   const songRef = useRef(song)
@@ -112,6 +116,18 @@ function Editor({ song, update, saveError }: EditorProps) {
     if (!events) return
     update((x) => ({ ...x, events }))
     setSelectedId(id)
+  }
+
+  /** Adds a chord from the picker dialog to the palette (reusing an identical one) and places it. */
+  const addAndPlace = (chord: { name: string; frets: Frets }, step: number) => {
+    const s = songRef.current
+    const t = totalSteps(s.bars)
+    const { song: withChord, chord: shape } = addToPalette(s, chord)
+    const length = defaultLength(s.events, step, t)
+    const id = newId()
+    const events = length == null ? null : placeEvent(s.events, { id, chordId: shape.id, start: step, length }, t)
+    update((x) => ({ ...x, palette: withChord.palette, events: events ?? x.events }))
+    if (events) setSelectedId(id)
   }
 
   const setEvents = (events: ChordEvent[]) => update((x) => ({ ...x, events }))
@@ -245,7 +261,7 @@ function Editor({ song, update, saveError }: EditorProps) {
           <p className="muted grid-help">
             {armed
               ? `Click a beat to place ${armed.name}. Esc to stop.`
-              : 'Drag a chord onto the grid, or click a chord and then a beat. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes. Space plays; click a bar number to play from there.'}
+              : 'Drag a chord onto the grid, click a chord and then a beat, or click an empty beat to find a new chord. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes. Space plays; click a bar number to play from there.'}
           </p>
         </div>
         <SongGrid
@@ -260,7 +276,8 @@ function Editor({ song, update, saveError }: EditorProps) {
           onEventsChange={setEvents}
           onEmptyClick={(step) => {
             if (armedId) place(armedId, step)
-            else setSelectedId(null)
+            else if (selectedId) setSelectedId(null)
+            else setPickerStep(step)
           }}
         />
         {song.events.length > 0 && (
@@ -280,6 +297,18 @@ function Editor({ song, update, saveError }: EditorProps) {
         onLoopChange={setLoop}
         onMetronomeChange={setMetronome}
       />
+
+      {pickerStep != null && (
+        <ChordPickerDialog
+          tuning={song.tuning}
+          where={describePosition(pickerStep)}
+          onAdd={(chord) => {
+            addAndPlace(chord, pickerStep)
+            setPickerStep(null)
+          }}
+          onClose={() => setPickerStep(null)}
+        />
+      )}
 
       {chip && (
         <div className="palette-drag-chip" style={{ left: chip.x, top: chip.y, background: chordColor(chordIndex.get(chip.chordId) ?? 0) } as CSSProperties}>

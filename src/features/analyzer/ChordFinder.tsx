@@ -4,6 +4,7 @@ import type { Frets, Tuning } from '../../theory'
 import { ChordDiagram } from '../../ui/ChordDiagram'
 import { strum } from '../../audio/guitar'
 import { finderSymbol } from './finderChord'
+import './ChordFinder.css'
 import type { FinderChord } from './finderChord'
 
 interface Props {
