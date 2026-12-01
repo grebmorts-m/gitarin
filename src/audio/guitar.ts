@@ -1,13 +1,15 @@
-import type { PluckSynth } from 'tone'
+import type { PluckSynth, Synth } from 'tone'
 import { fretsToMidi } from '../theory/notes'
 import type { Frets, Tuning } from '../theory/types'
 
 type ToneModule = typeof import('tone')
 
-interface Rig {
+export interface Rig {
   Tone: ToneModule
   /** One Karplus-Strong voice per string, so strings ring independently like a real guitar. */
   strings: PluckSynth[]
+  /** Short blip for the metronome. */
+  click: Synth
 }
 
 let rigPromise: Promise<Rig> | null = null
@@ -27,7 +29,12 @@ export function getRig(): Promise<Rig> {
       const strings = Array.from({ length: 6 }, () =>
         new Tone.PluckSynth({ attackNoise: 1.2, dampening: 3600, resonance: 0.97, release: 0.6 }).connect(volume),
       )
-      return { Tone, strings }
+      const click = new Tone.Synth({
+        oscillator: { type: 'triangle' },
+        envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 },
+        volume: -10,
+      }).toDestination()
+      return { Tone, strings, click }
     })()
     rigPromise.catch(() => {
       rigPromise = null
@@ -47,11 +54,13 @@ export interface StrumOptions {
   spread?: number
 }
 
-/** Strums the sounded strings of a shape. */
-export async function strum(frets: Frets, tuning: Tuning, options: StrumOptions = {}): Promise<void> {
-  const { Tone, strings } = await getRig()
+/**
+ * Strums a shape at an exact audio time with an already loaded rig. Muted
+ * strings are damped, so the previous chord doesn't ring through them.
+ */
+export function strumAt(rig: Rig, frets: Frets, tuning: Tuning, time: number, options: Omit<StrumOptions, 'time'> = {}): void {
+  const { Tone, strings } = rig
   const { direction = 'down', spread = 0.028 } = options
-  const start = options.time ?? Tone.now() + 0.02
   const midi = fretsToMidi(frets, tuning)
   const order = midi.map((_, i) => i)
   if (direction === 'up') order.reverse()
@@ -62,21 +71,34 @@ export async function strum(frets: Frets, tuning: Tuning, options: StrumOptions 
     const synth = strings[i]
     if (!synth) continue
     if (m == null) {
-      // A muted string stops ringing from the previous chord.
-      synth.triggerRelease(start)
+      synth.triggerRelease(time)
       continue
     }
-    const t = start + step * spread
-    synth.triggerAttack(Tone.Frequency(m, 'midi').toFrequency(), t)
-    if (options.duration != null) synth.triggerRelease(start + options.duration)
+    synth.triggerAttack(Tone.Frequency(m, 'midi').toFrequency(), time + step * spread)
+    if (options.duration != null) synth.triggerRelease(time + options.duration)
     step++
   }
+}
+
+/** Damps every string at an exact audio time. */
+export function releaseAt(rig: Rig, time: number): void {
+  for (const s of rig.strings) s.triggerRelease(time)
+}
+
+/** A metronome click; beat 1 of each bar is higher. */
+export function clickAt(rig: Rig, time: number, accent: boolean): void {
+  rig.click.triggerAttackRelease(accent ? 'C6' : 'G5', 0.03, time)
+}
+
+/** Strums the sounded strings of a shape now (loads audio on first use). */
+export async function strum(frets: Frets, tuning: Tuning, options: StrumOptions = {}): Promise<void> {
+  const rig = await getRig()
+  strumAt(rig, frets, tuning, options.time ?? rig.Tone.now() + 0.02, options)
 }
 
 /** Damps every string immediately. */
 export async function silence(): Promise<void> {
   if (!rigPromise) return
-  const { Tone, strings } = await rigPromise
-  const now = Tone.now()
-  for (const s of strings) s.triggerRelease(now)
+  const rig = await rigPromise
+  releaseAt(rig, rig.Tone.now())
 }

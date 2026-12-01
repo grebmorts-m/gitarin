@@ -17,13 +17,24 @@
   height: 18px;
 }
 
-.grid-bar-numbers span {
+.bar-number {
   position: absolute;
+  top: 0;
+  padding: 0 6px;
+  height: 18px;
   font-family: var(--font-heading);
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 18px;
   color: var(--text-muted);
-  padding-left: 4px;
+  background: transparent;
+  border-radius: 4px;
+}
+
+.bar-number:hover {
+  filter: none;
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 /*
@@ -163,6 +174,7 @@
 }
 
 .grid-cursor {
+  display: none;
   position: absolute;
   top: -4px;
   bottom: -4px;

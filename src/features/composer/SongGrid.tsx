@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
 import { describePosition, moveEvent, removeEvent, resizeEnd, resizeStart, STEPS_PER_BAR, totalSteps } from '../../songs'
 import type { ChordEvent, Song } from '../../songs'
@@ -28,8 +28,11 @@ interface Props {
   song: Song
   selectedId: string | null
   ghost?: Ghost | null
-  /** Sixteenth step being played, for the playback cursor (phase 5). */
-  cursorStep?: number | null
+  /** Where playback is, in (fractional) steps; null hides the cursor. Polled every frame while `playing`. */
+  cursorPosition?: () => number | null
+  playing?: boolean
+  /** Click on a bar number: jump playback there. */
+  onSeek?: (step: number) => void
   onSelect: (id: string | null) => void
   onEventsChange: (events: ChordEvent[]) => void
   /** Click on an empty step. */
@@ -41,9 +44,10 @@ type Drag =
   | { kind: 'move'; id: string; grab: number; x: number; y: number; moved: boolean }
   | { kind: 'start' | 'end'; id: string }
 
-export function SongGrid({ song, selectedId, ghost, cursorStep, onSelect, onEventsChange, onEmptyClick, ref }: Props) {
+export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = false, onSeek, onSelect, onEventsChange, onEmptyClick, ref }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const trackRefs = useRef<(HTMLDivElement | null)[]>([])
+  const cursorRefs = useRef<(HTMLDivElement | null)[]>([])
   const [barsPerRow, setBarsPerRow] = useState(MAX_BARS_PER_ROW)
   const [draft, setDraft] = useState<ChordEvent[] | null>(null)
   const [moveGhost, setMoveGhost] = useState<Ghost | null>(null)
@@ -77,12 +81,43 @@ export function SongGrid({ song, selectedId, ghost, cursorStep, onSelect, onEven
     return () => ro.disconnect()
   }, [])
 
-  const rowCount = Math.ceil(song.bars / barsPerRow)
-  const rows = Array.from({ length: rowCount }, (_, r) => {
-    const firstBar = r * barsPerRow
-    const bars = Math.min(barsPerRow, song.bars - firstBar)
-    return { start: firstBar * STEPS_PER_BAR, steps: bars * STEPS_PER_BAR, bars, firstBar }
-  })
+  const rows = useMemo(
+    () =>
+      Array.from({ length: Math.ceil(song.bars / barsPerRow) }, (_, r) => {
+        const firstBar = r * barsPerRow
+        const bars = Math.min(barsPerRow, song.bars - firstBar)
+        return { start: firstBar * STEPS_PER_BAR, steps: bars * STEPS_PER_BAR, bars, firstBar }
+      }),
+    [song.bars, barsPerRow],
+  )
+
+  // Playback cursor: moved directly on the DOM every frame, so the grid doesn't re-render 60 times a second.
+  useEffect(() => {
+    let frame = 0
+    let lastRow = -1
+    const draw = () => {
+      const pos = cursorPosition?.() ?? null
+      let shownRow = -1
+      rows.forEach((row, r) => {
+        const el = cursorRefs.current[r]
+        if (!el) return
+        const inRow = pos != null && pos >= row.start && pos < row.start + row.steps
+        el.style.display = inRow ? 'block' : 'none'
+        if (inRow) {
+          el.style.left = `${((pos - row.start) / row.steps) * 100}%`
+          shownRow = r
+        }
+      })
+      // Keep the playing row on screen.
+      if (playing && shownRow !== -1 && shownRow !== lastRow) {
+        trackRefs.current[shownRow]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      }
+      lastRow = shownRow
+      if (playing) frame = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => cancelAnimationFrame(frame)
+  }, [cursorPosition, playing, rows])
 
   const stepAt = (x: number, y: number, clampToGrid = false): number | null => {
     const rects = rows.map((_, r) => trackRefs.current[r]?.getBoundingClientRect())
@@ -204,11 +239,19 @@ export function SongGrid({ song, selectedId, ghost, cursorStep, onSelect, onEven
         return (
           <div className="grid-row" key={r}>
             <div className="grid-track-wrap" style={{ width: `${(row.bars / barsPerRow) * 100}%` }}>
-              <div className="grid-bar-numbers" aria-hidden="true">
+              <div className="grid-bar-numbers">
                 {Array.from({ length: row.bars }, (_, b) => (
-                  <span key={b} style={{ left: pct(b * STEPS_PER_BAR, row) }}>
+                  <button
+                    type="button"
+                    key={b}
+                    className="bar-number"
+                    style={{ left: pct(b * STEPS_PER_BAR, row) }}
+                    onClick={() => onSeek?.((row.firstBar + b) * STEPS_PER_BAR)}
+                    aria-label={`Play from bar ${row.firstBar + b + 1}`}
+                    title="Play from here"
+                  >
                     {row.firstBar + b + 1}
-                  </span>
+                  </button>
                 ))}
               </div>
               <div
@@ -287,9 +330,13 @@ export function SongGrid({ song, selectedId, ghost, cursorStep, onSelect, onEven
                   )
                 })}
 
-                {cursorStep != null && cursorStep >= row.start && cursorStep < rowEnd && (
-                  <div className="grid-cursor" style={{ left: pct(cursorStep - row.start, row) }} aria-hidden="true" />
-                )}
+                <div
+                  className="grid-cursor"
+                  ref={(el) => {
+                    cursorRefs.current[r] = el
+                  }}
+                  aria-hidden="true"
+                />
               </div>
             </div>
           </div>

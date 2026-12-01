@@ -1,0 +1,62 @@
+import { STEPS_PER_BAR, totalSteps } from '../songs'
+import type { Song } from '../songs'
+import type { Frets } from '../theory'
+
+/** Tone.js Transport resolution (pulses per quarter note). */
+export const PPQ = 192
+/** Ticks in one sixteenth-note step. */
+export const TICKS_PER_STEP = PPQ / 4
+
+export type ScheduleItem =
+  | { tick: number; kind: 'strum'; frets: Frets; eventId: string }
+  | { tick: number; kind: 'release' }
+  | { tick: number; kind: 'click'; accent: boolean }
+
+export interface Schedule {
+  items: ScheduleItem[]
+  /** Song length in ticks (all bars, not just up to the last chord). */
+  endTick: number
+}
+
+/**
+ * What to play, in Transport ticks. Each chord is strummed at its start and
+ * damped at its end, unless another chord starts right there (the next strum
+ * takes over). With `metronome`, a click on every beat, accented on beat 1.
+ */
+export function buildSchedule(song: Song, options: { metronome?: boolean } = {}): Schedule {
+  const shapes = new Map(song.palette.map((c) => [c.id, c.frets]))
+  const events = [...song.events].sort((a, b) => a.start - b.start)
+  const starts = new Set(events.map((e) => e.start))
+  const items: ScheduleItem[] = []
+
+  for (const e of events) {
+    const frets = shapes.get(e.chordId)
+    if (!frets) continue
+    items.push({ tick: e.start * TICKS_PER_STEP, kind: 'strum', frets, eventId: e.id })
+    const end = e.start + e.length
+    if (!starts.has(end)) items.push({ tick: end * TICKS_PER_STEP, kind: 'release' })
+  }
+
+  const steps = totalSteps(song.bars)
+  if (options.metronome) {
+    for (let step = 0; step < steps; step += 4) {
+      items.push({ tick: step * TICKS_PER_STEP, kind: 'click', accent: step % STEPS_PER_BAR === 0 })
+    }
+  }
+
+  // Releases before strums at the same tick, so a strum is never cut short.
+  const order = { release: 0, click: 1, strum: 2 }
+  items.sort((a, b) => a.tick - b.tick || order[a.kind] - order[b.kind])
+  return { items, endTick: steps * TICKS_PER_STEP }
+}
+
+/** The chord event sounding at a step, if any; used to strum it when playback resumes mid-chord. */
+export function eventCovering(song: Song, step: number) {
+  return song.events.find((e) => step > e.start && step < e.start + e.length)
+}
+
+/** "3.2" style position (bar.beat), 1-based, for the transport display. */
+export function formatPosition(step: number): string {
+  const s = Math.max(0, Math.floor(step))
+  return `${Math.floor(s / STEPS_PER_BAR) + 1}.${Math.floor((s % STEPS_PER_BAR) / 4) + 1}`
+}

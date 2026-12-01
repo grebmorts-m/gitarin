@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { defaultLength, LIMITS, minBarsFor, newId, placeEvent, removeFromPalette, retune, setBars, setBpm, STEPS_PER_BAR, totalSteps } from '../../songs'
@@ -9,7 +9,19 @@ import { Palette } from './Palette'
 import { SongGrid } from './SongGrid'
 import type { Ghost, GridApi } from './SongGrid'
 import { chordColor } from './chordColors'
+import { TransportBar } from './TransportBar'
+import { player } from '../../audio/player'
+import type { PlayOptions } from '../../audio/player'
+import { useLocalStorage } from '../../ui/useLocalStorage'
 import './SongEditorPage.css'
+
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
+
+/** Space toggles playback unless the user is typing or pressing a button. */
+function isTypingTarget(t: EventTarget | null): boolean {
+  if (!(t instanceof HTMLElement)) return false
+  return t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(t.tagName)
+}
 
 const DRAG_THRESHOLD = 4
 
@@ -56,16 +68,34 @@ function Editor({ song, update, saveError }: EditorProps) {
   const minBars = minBarsFor(song.events)
   const chordIndex = new Map(song.palette.map((c, i) => [c.id, i]))
 
+  // --- Playback ---
+  const playState = useSyncExternalStore(player.subscribe, player.getState)
+  const [loop, setLoop] = useLocalStorage('gitarin.player.loop', false, isBool)
+  const [metronome, setMetronome] = useLocalStorage('gitarin.player.metronome', false, isBool)
+  const playOptions = useMemo<PlayOptions>(() => ({ loop, metronome }), [loop, metronome])
+  const canPlay = song.events.length > 0 || metronome
+
+  // Keep the player in step with edits, tempo and toggles, even mid-playback.
+  useEffect(() => player.update(song, playOptions), [song, playOptions])
+  // Leaving the editor stops the music.
+  useEffect(() => () => player.stop(), [])
+
+  const play = (fromStep?: number) => void player.play(songRef.current, playOptions, fromStep)
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setArmedId(null)
         setSelectedId(null)
+      } else if (e.key === ' ' && !isTypingTarget(e.target) && !e.repeat) {
+        e.preventDefault()
+        if (player.getState() === 'playing') player.pause()
+        else if (songRef.current.events.length > 0 || playOptions.metronome) void player.play(songRef.current, playOptions)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [playOptions])
 
   const place = (chordId: string, step: number) => {
     const s = songRef.current
@@ -218,7 +248,7 @@ function Editor({ song, update, saveError }: EditorProps) {
           <p className="muted grid-help">
             {armed
               ? `Click a beat to place ${armed.name}. Esc to stop.`
-              : 'Drag a chord onto the grid, or click a chord and then a beat. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes.'}
+              : 'Drag a chord onto the grid, or click a chord and then a beat. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes. Space plays; click a bar number to play from there.'}
           </p>
         </div>
         <SongGrid
@@ -226,6 +256,9 @@ function Editor({ song, update, saveError }: EditorProps) {
           song={song}
           selectedId={selectedId}
           ghost={ghost}
+          cursorPosition={player.getPosition}
+          playing={playState === 'playing'}
+          onSeek={(step) => (playState === 'playing' ? player.seek(step) : play(step))}
           onSelect={setSelectedId}
           onEventsChange={setEvents}
           onEmptyClick={(step) => {
@@ -239,6 +272,17 @@ function Editor({ song, update, saveError }: EditorProps) {
           </p>
         )}
       </section>
+
+      <TransportBar
+        state={playState}
+        bpm={song.bpm}
+        loop={loop}
+        metronome={metronome}
+        canPlay={canPlay}
+        onPlay={() => play()}
+        onLoopChange={setLoop}
+        onMetronomeChange={setMetronome}
+      />
 
       {chip && (
         <div className="palette-drag-chip" style={{ left: chip.x, top: chip.y, background: chordColor(chordIndex.get(chip.chordId) ?? 0) } as CSSProperties}>

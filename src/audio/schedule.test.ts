@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { addToPalette, createSong } from '../songs'
+import type { Song } from '../songs'
+import { buildSchedule, eventCovering, formatPosition, TICKS_PER_STEP } from './schedule'
+
+function song(): Song {
+  const base = createSong()
+  const c = addToPalette(base, { name: 'C', frets: [null, 3, 2, 0, 1, 0] })
+  const g = addToPalette(c.song, { name: 'G', frets: [3, 2, 0, 0, 0, 3] })
+  return {
+    ...g.song,
+    bars: 2,
+    events: [
+      // Out of order on purpose: C 0–8, G 8–16 (touching), C again 20–24 (gap before and after).
+      { id: 'c2', chordId: c.chord.id, start: 20, length: 4 },
+      { id: 'c1', chordId: c.chord.id, start: 0, length: 8 },
+      { id: 'g1', chordId: g.chord.id, start: 8, length: 8 },
+    ],
+  }
+}
+
+const brief = (s: Song, metronome = false) =>
+  buildSchedule(s, { metronome }).items.map((i) => `${i.tick / TICKS_PER_STEP}:${i.kind}${i.kind === 'strum' ? `(${i.eventId})` : ''}${i.kind === 'click' && i.accent ? '!' : ''}`)
+
+describe('buildSchedule', () => {
+  it('strums each chord and damps it only where no chord follows directly', () => {
+    expect(brief(song())).toEqual(['0:strum(c1)', '8:strum(g1)', '16:release', '20:strum(c2)', '24:release'])
+  })
+
+  it('covers the whole song length', () => {
+    expect(buildSchedule(song()).endTick).toBe(32 * TICKS_PER_STEP)
+  })
+
+  it('adds metronome clicks on every beat, accented on beat 1', () => {
+    const clicks = brief(song(), true).filter((x) => x.includes('click'))
+    expect(clicks).toEqual(['0:click!', '4:click', '8:click', '12:click', '16:click!', '20:click', '24:click', '28:click'])
+  })
+
+  it('puts releases before clicks before strums on the same tick', () => {
+    const items = brief(song(), true)
+    expect(items.slice(items.indexOf('16:release'), items.indexOf('16:release') + 2)).toEqual(['16:release', '16:click!'])
+    expect(items.indexOf('8:click')).toBeLessThan(items.indexOf('8:strum(g1)'))
+  })
+
+  it('skips events whose chord is missing', () => {
+    const s = song()
+    expect(buildSchedule({ ...s, palette: [] }).items).toEqual([])
+  })
+})
+
+describe('helpers', () => {
+  it('finds the chord sounding mid-way, not at its start', () => {
+    expect(eventCovering(song(), 3)?.id).toBe('c1')
+    expect(eventCovering(song(), 0)).toBeUndefined()
+    expect(eventCovering(song(), 18)).toBeUndefined()
+  })
+
+  it('formats bar.beat positions', () => {
+    expect(formatPosition(0)).toBe('1.1')
+    expect(formatPosition(7.9)).toBe('1.2')
+    expect(formatPosition(20)).toBe('2.2')
+  })
+})
