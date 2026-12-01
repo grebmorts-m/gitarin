@@ -57,7 +57,7 @@ class Player {
     const step = transport.ticks / TICKS_PER_STEP
     const covering = eventCovering(song, step)
     const shape = covering && song.palette.find((c) => c.id === covering.chordId)
-    if (shape) strumAt(this.rig, shape.frets, song.tuning, Tone.now())
+    if (covering && shape) strumAt(this.rig, shape.frets, song.tuning, Tone.now(), { ring: this.stepsToSeconds(covering.start + covering.length - step) })
 
     transport.start()
     this.setState('playing')
@@ -95,7 +95,7 @@ class Player {
     if (this.state === 'playing') {
       const ev = this.song.events.find((e) => clamped >= e.start && clamped < e.start + e.length)
       const shape = ev && this.song.palette.find((c) => c.id === ev.chordId)
-      if (shape) strumAt(this.rig, shape.frets, this.song.tuning, Tone.now())
+      if (ev && shape) strumAt(this.rig, shape.frets, this.song.tuning, Tone.now(), { ring: this.stepsToSeconds(ev.start + ev.length - clamped) })
     }
   }
 
@@ -118,6 +118,11 @@ class Player {
     }
   }
 
+  /** Song steps (sixteenths) to seconds at the current tempo. */
+  private stepsToSeconds(steps: number): number {
+    return this.song ? (steps / 4) * (60 / this.song.bpm) : 0
+  }
+
   private reschedule(): void {
     if (!this.rig || !this.song) return
     const rig = this.rig
@@ -129,7 +134,7 @@ class Player {
     transport.cancel(0)
     for (const item of items) {
       transport.schedule((time) => {
-        if (item.kind === 'strum') strumAt(rig, item.frets, song.tuning, time)
+        if (item.kind === 'strum') strumAt(rig, item.frets, song.tuning, time, { ring: this.stepsToSeconds(item.length / TICKS_PER_STEP) })
         else if (item.kind === 'release') releaseAt(rig, time)
         else clickAt(rig, time, item.accent)
       }, `${item.tick}i`)

@@ -43,6 +43,14 @@ export interface GuitarSound {
   reverb: number
   /** Seconds between neighbouring strings in a strum. */
   spread: number
+  /**
+   * When a chord's length is known (playing a song), each string's decay is
+   * stretched to this many times the chord's length, so it is still clearly
+   * heard when the chord ends (about −20 dB at 3). Lower = more natural fade.
+   */
+  sustain: number
+  /** Shortest decay (seconds) used when stretching, so short chords don't ring thin. */
+  minRing: number
 }
 
 export const SOUND: GuitarSound = {
@@ -58,6 +66,24 @@ export const SOUND: GuitarSound = {
   volume: -8,
   reverb: 0.18,
   spread: 0.036,
+  sustain: 3,
+  minRing: 2,
+}
+
+/** Highest string feedback; closer to 1 risks a string that never dies away. */
+const MAX_RESONANCE = 0.998
+
+/**
+ * String feedback (`PluckSynth.resonance`) that makes a string of `freq` Hz
+ * decay over roughly `ringSeconds × SOUND.sustain`. A plucked string loses a
+ * fixed share per trip round its delay loop, so high strings need more
+ * feedback than low ones to ring as long.
+ */
+export function resonanceFor(freq: number, ringSeconds: number, sound: GuitarSound = SOUND): number {
+  const decay = Math.max(sound.minRing, ringSeconds * sound.sustain)
+  // Feedback per pass for a −60 dB (1/1000) decay in `decay` seconds.
+  const g = Math.pow(1000, -1 / (freq * decay))
+  return Math.min(MAX_RESONANCE, Math.max(sound.resonance, g))
 }
 
 /** Builds six string voices (and their effects) into Tone's current context. */
@@ -110,6 +136,8 @@ export interface StrumOptions {
   direction?: 'down' | 'up'
   /** Seconds between neighbouring strings. */
   spread?: number
+  /** How long the chord should ring (seconds); strings then sustain to match. Natural decay when omitted. */
+  ring?: number
 }
 
 /**
@@ -133,8 +161,11 @@ export function strumAt(rig: Rig, frets: Frets, tuning: Tuning, time: number, op
       continue
     }
     const at = time + step * spread
+    const freq = Tone.Frequency(m, 'midi').toFrequency()
+    // Read by triggerAttack and scheduled at `at`, so setting it here is exact.
+    synth.resonance = options.ring != null ? resonanceFor(freq, options.ring) : SOUND.resonance
     synth.volume.setValueAtTime(-Math.random() * SOUND.humanize, at)
-    synth.triggerAttack(Tone.Frequency(m, 'midi').toFrequency(), at)
+    synth.triggerAttack(freq, at)
     if (options.duration != null) synth.triggerRelease(time + options.duration)
     step++
   }
