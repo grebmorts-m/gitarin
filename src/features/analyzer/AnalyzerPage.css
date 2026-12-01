@@ -1,0 +1,188 @@
+.analyzer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.analyzer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.analyzer-head h1 {
+  margin: 0;
+}
+
+.analyzer-hint {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.analyzer-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 2fr;
+  gap: var(--space-4);
+  align-items: start;
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 860px) {
+  .analyzer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Result */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.result-empty {
+  margin: 0;
+}
+
+.result-name {
+  font-size: 3rem;
+  margin: 0;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.result-sub {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: 0.9rem;
+}
+
+.result-alts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.chip {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.chip.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.result-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.result-facts dt {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.result-facts dd {
+  margin: 0;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Finder */
+
+.finder h2 {
+  margin-bottom: var(--space-3);
+}
+
+.finder-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.finder-bass {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-heading);
+  color: var(--text-muted);
+}
+
+.finder-heading {
+  margin: var(--space-3) 0;
+}
+
+.finder-heading .chord-name {
+  font-size: 1.4rem;
+}
+
+.shape-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: var(--space-3);
+}
+
+.shape-card {
+  position: relative;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+.shape-card.is-selected {
+  border-color: var(--accent);
+}
+
+.shape-pick {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  background: transparent;
+  /* Room above the diagram for the play button. */
+  padding: 40px var(--space-2) var(--space-2);
+}
+
+.shape-pick:hover {
+  filter: none;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.shape-tab {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.icon-button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 0.7rem;
+  border-radius: 50%;
+}

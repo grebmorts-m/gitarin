@@ -27,7 +27,7 @@ export function fretsToMidi(frets: Frets, tuning: Tuning): (number | null)[] {
 export function soundedNotes(frets: Frets, tuning: Tuning): string[] {
   return fretsToMidi(frets, tuning)
     .filter((m): m is number => m != null)
-    .map((m) => pitchClassName(m % 12) + (Math.floor(m / 12) - 1))
+    .map(midiToNote)
 }
 
 /** Chroma (0–11, C = 0) of a note or pitch-class name. */
@@ -35,4 +35,9 @@ export function chromaOf(note: string): number {
   const chroma = Note.chroma(note)
   if (chroma == null || Number.isNaN(chroma)) throw new Error(`Invalid note: ${note}`)
   return chroma
+}
+
+/** "E2"-style note name for a MIDI number, using the chart spelling. */
+export function midiToNote(midi: number): string {
+  return pitchClassName(midi % 12) + (Math.floor(midi / 12) - 1)
 }
