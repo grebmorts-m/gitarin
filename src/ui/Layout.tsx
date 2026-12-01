@@ -12,7 +12,7 @@ export function Layout() {
     <div className="layout">
       <header className="topbar">
         <Link to="/" className="brand">
-          Gitar<span>in</span>
+          Gitarin
         </Link>
         <nav className="nav" aria-label="Main">
           <NavLink to="/analyzer">Chord analyzer</NavLink>
