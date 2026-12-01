@@ -1,6 +1,7 @@
 import type { PluckSynth, Synth } from 'tone'
 import { fretsToMidi } from '../theory/notes'
 import type { Frets, Tuning } from '../theory/types'
+import { playThroughSilentSwitch } from './unmuteIos'
 
 type ToneModule = typeof import('tone')
 
@@ -108,6 +109,8 @@ let rigPromise: Promise<Rig> | null = null
  * the audio context. Must be called from a user gesture the first time.
  */
 export function getRig(): Promise<Rig> {
+  // Before any await, so it still counts as part of the tap.
+  playThroughSilentSwitch()
   if (!rigPromise) {
     rigPromise = (async () => {
       const Tone = await import('tone')
