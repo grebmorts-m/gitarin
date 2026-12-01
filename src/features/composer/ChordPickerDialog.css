@@ -71,3 +71,39 @@
 .chord-picker .finder h2 {
   font-size: 1.1rem;
 }
+
+.chord-picker-existing h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.1rem;
+}
+
+.chord-picker-existing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button.existing-chord {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 72px;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--chord-color);
+}
+
+button.existing-chord:hover {
+  border-color: var(--chord-color);
+  filter: none;
+}
+
+button.existing-chord .chord-name {
+  margin: 0;
+  font-size: 1rem;
+}

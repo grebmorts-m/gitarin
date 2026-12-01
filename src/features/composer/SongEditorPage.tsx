@@ -466,6 +466,11 @@ function Editor({ song, update, saveError }: EditorProps) {
             addAndPlace(picker.partId, chord, picker.step)
             setPicker(null)
           }}
+          songChords={song.palette}
+          onPickExisting={(chordId) => {
+            place(picker.partId, chordId, picker.step)
+            setPicker(null)
+          }}
           onClose={() => setPicker(null)}
         />
       )}

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { detectChords, MUTED, soundedNotes } from '../../theory'
-import type { Frets, Tuning } from '../../theory'
+import type { ChordShape, Frets, Tuning } from '../../theory'
 import { nameForShape } from '../../songs'
 import { strum } from '../../audio/guitar'
+import { ChordDiagram } from '../../ui/ChordDiagram'
+import { chordColor } from './chordColors'
 import { Fretboard } from '../analyzer/Fretboard'
 import { ChordFinder } from '../analyzer/ChordFinder'
 import { DEFAULT_FINDER, toFinderChord } from '../analyzer/finderChord'
@@ -20,6 +23,9 @@ interface Props {
   submitLabel: (name: string) => string
   onSubmit: (chord: { name: string; frets: Frets }) => void
   onClose: () => void
+  /** Chords already in the song, offered as one-click picks (adding only). */
+  songChords?: readonly ChordShape[]
+  onPickExisting?: (chordId: string) => void
 }
 
 /** Detected chord → finder pickers, when it maps onto them. */
@@ -29,7 +35,7 @@ function finderFor(frets: Frets, tuning: Tuning): FinderChord | null {
 }
 
 /** Modal fretboard + chord finder for adding a chord to the grid or editing one. */
-export function ChordPickerDialog({ tuning, title, note, initial, submitLabel, onSubmit, onClose }: Props) {
+export function ChordPickerDialog({ tuning, title, note, initial, submitLabel, onSubmit, onClose, songChords = [], onPickExisting }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [frets, setFrets] = useState<Frets>(initial?.frets ?? MUTED)
   const [finder, setFinder] = useState<FinderChord>(() => (initial && finderFor(initial.frets, tuning)) || DEFAULT_FINDER)
@@ -79,9 +85,31 @@ export function ChordPickerDialog({ tuning, title, note, initial, submitLabel, o
           </button>
         </header>
 
+        {onPickExisting && songChords.length > 0 && (
+          <section className="chord-picker-existing" aria-labelledby="chord-picker-existing-title">
+            <h3 id="chord-picker-existing-title">Chords in this song</h3>
+            <ul>
+              {songChords.map((c, i) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    className="existing-chord"
+                    style={{ '--chord-color': chordColor(i) } as CSSProperties}
+                    title={`Add ${c.name}`}
+                    onClick={() => onPickExisting(c.id)}
+                  >
+                    <span className="chord-name">{c.name}</span>
+                    <ChordDiagram frets={c.frets} width={56} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <p className="muted chord-picker-hint">
           {note && <>{note} </>}
-          Click the frets you're holding, or pick a shape below.
+          {onPickExisting && songChords.length > 0 ? 'Or make a new one: click' : 'Click'} the frets you're holding, or pick a shape below.
         </p>
 
         <Fretboard frets={frets} tuning={tuning} onChange={changeFrets} />
