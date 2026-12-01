@@ -86,7 +86,7 @@
 .grid-panel-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2) var(--space-4);
   margin-bottom: var(--space-3);
 }
@@ -98,6 +98,26 @@
 .grid-help {
   margin: 0;
   font-size: 0.85rem;
+}
+
+.grid-help-details {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+}
+
+button.info-button {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  margin-left: calc(-1 * var(--space-3));
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+}
+
+button.info-button:hover,
+button.info-button[aria-expanded='true'] {
+  color: var(--accent);
+  filter: none;
 }
 
 .strum-bar {
@@ -140,6 +160,38 @@
   margin-bottom: var(--space-2);
 }
 
+button.part-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin-right: calc(-1 * var(--space-2));
+  flex: none;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  transition: transform 0.15s;
+}
+
+button.part-collapse:hover {
+  color: var(--text);
+  filter: none;
+}
+
+.part.is-collapsed button.part-collapse {
+  transform: rotate(-90deg);
+}
+
+.part.is-collapsed {
+  padding-block: var(--space-2);
+}
+
+.part.is-collapsed .part-head {
+  margin-bottom: 0;
+}
+
 .part-play {
   width: 36px;
   height: 36px;
@@ -149,7 +201,39 @@
   flex: none;
 }
 
-.part.is-active .part-play {
+.part.is-active button.part-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin-right: calc(-1 * var(--space-2));
+  flex: none;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  transition: transform 0.15s;
+}
+
+button.part-collapse:hover {
+  color: var(--text);
+  filter: none;
+}
+
+.part.is-collapsed button.part-collapse {
+  transform: rotate(-90deg);
+}
+
+.part.is-collapsed {
+  padding-block: var(--space-2);
+}
+
+.part.is-collapsed .part-head {
+  margin-bottom: 0;
+}
+
+.part-play {
   background: var(--accent);
   color: #10130f;
 }

@@ -118,6 +118,20 @@ function Editor({ song, update, saveError }: EditorProps) {
   useEffect(() => () => player.stop(), [])
 
   /** Working in a part makes it the one the transport plays, unless something is already playing. */
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleCollapsed = (partId: string) => {
+    const next = new Set(collapsed)
+    if (next.delete(partId)) {
+      setCollapsed(next)
+      return
+    }
+    next.add(partId)
+    setCollapsed(next)
+    // A chord hidden in a minimized part shouldn't stay selected (arrow keys would move it unseen).
+    if (selected?.partId === partId) setSelected(null)
+  }
+
   const focusPart = (partId: string) => {
     if (player.getState() === 'stopped') setActivePartId(partId)
   }
@@ -348,12 +362,27 @@ function Editor({ song, update, saveError }: EditorProps) {
       <section className="panel grid-panel" aria-labelledby="grid-title">
         <div className="grid-panel-head">
           <h2 id="grid-title">Arrangement</h2>
-          <p className="muted grid-help">
-            {armed
-              ? `Click a beat to place ${armed.name}. Esc to stop.`
-              : 'Drag a chord onto a part, click a chord and then a beat, or click an empty beat to find a new chord. Double-click a placed chord (or ✎ in Chords) to change it. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes. Space plays the highlighted part; click a bar number to play from there.'}
-          </p>
+          <button
+            type="button"
+            className="info-button"
+            aria-label="How to edit the arrangement"
+            aria-expanded={helpOpen}
+            title="How to edit the arrangement"
+            onClick={() => setHelpOpen((v) => !v)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-5" />
+              <path d="M12 8h.01" />
+            </svg>
+          </button>
+          {armed && <p className="muted grid-help">{`Click a beat to place ${armed.name}. Esc to stop.`}</p>}
         </div>
+        {helpOpen && (
+          <p id="grid-help" className="muted grid-help grid-help-details">
+            Drag a chord onto a part, click a chord and then a beat, or click an empty beat to find a new chord. Double-click a placed chord (or ✎ in Chords) to change it. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes. Space plays the highlighted part; click a bar number to play from there.
+          </p>
+        )}
 
         <div className="parts">
           {song.parts.map((part, i) => {
@@ -367,6 +396,8 @@ function Editor({ song, update, saveError }: EditorProps) {
                   active={isActive}
                   playing={isActive && playState === 'playing'}
                   canAdd={canAddPart}
+                  collapsed={collapsed.has(part.id)}
+                  onToggleCollapsed={() => toggleCollapsed(part.id)}
                   onRename={(name) => update((x) => renamePart(x, part.id, name))}
                   onBars={(bars) => update((x) => setPartBars(x, part.id, bars))}
                   onPlay={() => (isActive && playState === 'playing' ? player.pause() : playPart(part.id))}
@@ -433,6 +464,11 @@ function Editor({ song, update, saveError }: EditorProps) {
           submitLabel={(name) => `Add ${name}`}
           onSubmit={(chord) => {
             addAndPlace(picker.partId, chord, picker.step)
+            setPicker(null)
+          }}
+          songChords={song.palette}
+          onPickExisting={(chordId) => {
+            place(picker.partId, chordId, picker.step)
             setPicker(null)
           }}
           onClose={() => setPicker(null)}

@@ -8,7 +8,8 @@ export const PPQ = 192
 export const TICKS_PER_STEP = PPQ / 4
 
 export type ScheduleItem =
-  | { tick: number; kind: 'strum'; frets: Frets; eventId: string }
+  /** `length`: ticks until this strum is re-strummed or the chord ends, i.e. how long it should ring. */
+  | { tick: number; kind: 'strum'; frets: Frets; eventId: string; length: number }
   | { tick: number; kind: 'release' }
   | { tick: number; kind: 'click'; accent: boolean }
 
@@ -36,7 +37,7 @@ export function buildSchedule(song: PlayablePart, options: { metronome?: boolean
     // A rate longer than the chord (shouldn't be stored) just means one strum.
     const every = e.strum != null ? strumSteps(e.strum) : e.length
     for (let step = e.start; step < end; step += every) {
-      items.push({ tick: step * TICKS_PER_STEP, kind: 'strum', frets, eventId: e.id })
+      items.push({ tick: step * TICKS_PER_STEP, kind: 'strum', frets, eventId: e.id, length: Math.min(every, end - step) * TICKS_PER_STEP })
     }
     if (!starts.has(end)) items.push({ tick: end * TICKS_PER_STEP, kind: 'release' })
   }

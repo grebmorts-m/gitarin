@@ -69,4 +69,12 @@ describe('helpers', () => {
       '20:strum(c2)', '21:strum(c2)', '22:strum(c2)', '23:strum(c2)', '24:release',
     ])
   })
+
+  it('gives each strum how long it should ring', () => {
+    const s = song()
+    s.events = s.events.map((e) => (e.id === 'c1' ? { ...e, length: 6, strum: 4 as const } : e))
+    const lengths = buildSchedule(s).items.flatMap((i) => (i.kind === 'strum' ? [`${i.eventId}:${i.length / TICKS_PER_STEP}`] : []))
+    // c1 re-strums every 4 steps but ends after 6, so its last strum is shorter.
+    expect(lengths).toEqual(['c1:4', 'c1:2', 'g1:8', 'c2:4'])
+  })
 })
