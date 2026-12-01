@@ -4,15 +4,19 @@ import type { Frets } from '../../theory'
 import { useLocalStorage } from '../../ui/useLocalStorage'
 import { strum } from '../../audio/guitar'
 import { Fretboard } from './Fretboard'
-import { TuningPicker } from './TuningPicker'
+import { TuningPicker } from '../../ui/TuningPicker'
 import { ChordFinder } from './ChordFinder'
 import { DEFAULT_FINDER, isFinderChord, toFinderChord } from './finderChord'
+import { AddToSong } from './AddToSong'
+import { ANALYZER_KEYS } from './analyzerState'
+import { nameForShape } from '../../songs'
 import './AnalyzerPage.css'
 
 export function AnalyzerPage() {
-  const [tuning, setTuning] = useLocalStorage('gitarin.analyzer.tuning', STANDARD_TUNING, isTuning)
-  const [frets, setFrets] = useLocalStorage<Frets>('gitarin.analyzer.frets', MUTED, isFrets)
-  const [finder, setFinder] = useLocalStorage('gitarin.analyzer.finder', DEFAULT_FINDER, isFinderChord)
+  const [tuning, setTuning] = useLocalStorage(ANALYZER_KEYS.tuning, STANDARD_TUNING, isTuning)
+  const [frets, setFrets] = useLocalStorage<Frets>(ANALYZER_KEYS.frets, MUTED, isFrets)
+  const [finder, setFinder] = useLocalStorage(ANALYZER_KEYS.finder, DEFAULT_FINDER, isFinderChord)
+  const [targetSong, setTargetSong] = useLocalStorage(ANALYZER_KEYS.target, '', (v): v is string => typeof v === 'string')
   const [chosen, setChosen] = useState(0)
 
   const matches = useMemo(() => detectChords(frets, tuning), [frets, tuning])
@@ -105,6 +109,15 @@ export function AnalyzerPage() {
               Clear
             </button>
           </div>
+
+          <AddToSong
+            name={notes.length === 0 ? null : match ? match.symbol : nameForShape(frets, tuning)}
+            frets={frets}
+            tuning={tuning}
+            targetId={targetSong}
+            onTargetChange={setTargetSong}
+            onUseTuning={setTuning}
+          />
         </section>
 
         <ChordFinder chord={finder} tuning={tuning} selected={frets} onChordChange={setFinder} onPick={changeFrets} />

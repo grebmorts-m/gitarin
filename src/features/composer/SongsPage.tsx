@@ -1,10 +1,90 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { tuningLabel } from '../../theory'
+import { useSongStore } from '../../storage/songStoreContext'
+import './SongsPage.css'
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
 export function SongsPage() {
+  const { status, songs, create, duplicate, remove } = useSongStore()
+  const navigate = useNavigate()
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+
+  const newSong = () => navigate(`/songs/${create().id}`)
+
   return (
-    <section>
-      <h1>Songs</h1>
-      <p className="placeholder">
-        Arrange chords on a 4/4 grid in sixteenth notes. Coming in phase 4.
-      </p>
+    <section className="songs">
+      <header className="songs-head">
+        <h1>Songs</h1>
+        <button type="button" onClick={newSong}>
+          + New song
+        </button>
+      </header>
+      <p className="muted songs-note">Saved in this browser. Log in (coming soon) to keep them in your account.</p>
+
+      {status === 'loading' && <p className="muted">Loading songs…</p>}
+      {status === 'error' && <p className="error">Couldn't load your songs. Try reloading the page.</p>}
+
+      {status === 'ready' && songs.length === 0 && (
+        <div className="panel songs-empty">
+          <h2>No songs yet</h2>
+          <p className="muted">
+            Start a song, then add chords from the <Link to="/analyzer">chord analyzer</Link> and arrange them on the grid.
+          </p>
+          <button type="button" onClick={newSong}>
+            Start your first song
+          </button>
+        </div>
+      )}
+
+      {songs.length > 0 && (
+        <ul className="song-list">
+          {songs.map((song) => (
+            <li key={song.id} className="panel song-card">
+              <Link to={`/songs/${song.id}`} className="song-link">
+                <h2 className="song-title">{song.title || 'Untitled song'}</h2>
+                <p className="song-meta muted">
+                  {song.palette.length ? song.palette.map((c) => c.name).join(' · ') : 'No chords yet'}
+                </p>
+                <p className="song-meta muted">
+                  {tuningLabel(song.tuning)} · {song.bpm} BPM · {song.bars} {song.bars === 1 ? 'bar' : 'bars'} · edited{' '}
+                  {dateFormat.format(new Date(song.updatedAt))}
+                </p>
+              </Link>
+              <div className="song-actions">
+                {confirmId === song.id ? (
+                  <>
+                    <span>Delete “{song.title}”?</span>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => {
+                        setConfirmId(null)
+                        void remove(song.id)
+                      }}
+                    >
+                      Delete
+                    </button>
+                    <button type="button" className="secondary" onClick={() => setConfirmId(null)}>
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="secondary" onClick={() => duplicate(song.id)}>
+                      Duplicate
+                    </button>
+                    <button type="button" className="secondary" onClick={() => setConfirmId(song.id)}>
+                      Delete
+                    </button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

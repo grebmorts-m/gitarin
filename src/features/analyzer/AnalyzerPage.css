@@ -186,3 +186,33 @@
   font-size: 0.7rem;
   border-radius: 50%;
 }
+
+/* Add to song */
+
+.add-to-song {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.add-to-song > label {
+  display: block;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.add-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.add-row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-note {
+  margin: var(--space-2) 0 0;
+  font-size: 0.85rem;
+}

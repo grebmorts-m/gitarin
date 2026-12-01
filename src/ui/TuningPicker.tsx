@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
-import { findPreset, midiToNote, openStringMidi, STANDARD_TUNING, TUNING_PRESETS } from '../../theory'
-import type { Tuning } from '../../theory'
+import { findPreset, midiToNote, openStringMidi, STANDARD_TUNING, TUNING_PRESETS } from '../theory'
+import type { Tuning } from '../theory'
 import './TuningPicker.css'
 
 // E1 … A4 covers everything from baritone drop tunings to high open tunings.
