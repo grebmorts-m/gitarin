@@ -11,6 +11,9 @@ interface Props {
   active: boolean
   playing: boolean
   canAdd: boolean
+  /** Minimized: only the header shows, to save space. */
+  collapsed: boolean
+  onToggleCollapsed: () => void
   onRename: (name: string) => void
   onBars: (bars: number) => void
   onPlay: () => void
@@ -24,14 +27,26 @@ interface Props {
 }
 
 /** One arrangement part: an editable name, its length, part tools and its grid. */
-export function PartSection({ part, index, count, active, playing, canAdd, onRename, onBars, onPlay, onMove, onDuplicate, onRemove, children, footer }: Props) {
+export function PartSection({ part, index, count, active, playing, canAdd, collapsed, onToggleCollapsed, onRename, onBars, onPlay, onMove, onDuplicate, onRemove, children, footer }: Props) {
   const [confirming, setConfirming] = useState(false)
   const minBars = minBarsFor(part.events)
   const label = part.name.trim() || `Part ${index + 1}`
 
   return (
-    <section className={`part ${active ? 'is-active' : ''}`} aria-label={label}>
+    <section className={`part ${active ? 'is-active' : ''} ${collapsed ? 'is-collapsed' : ''}`} aria-label={label}>
       <div className="part-head">
+        <button
+          type="button"
+          className="part-collapse"
+          onClick={onToggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? `Expand ${label}` : `Minimize ${label}`}
+          title={collapsed ? 'Expand' : 'Minimize'}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
         <button
           type="button"
           className="part-play"
@@ -112,9 +127,12 @@ export function PartSection({ part, index, count, active, playing, canAdd, onRen
         </div>
       </div>
 
-      {children}
-
-      <div className="part-foot">{footer}</div>
+      {collapsed ? null : (
+        <>
+          {children}
+          <div className="part-foot">{footer}</div>
+        </>
+      )}
     </section>
   )
 }
