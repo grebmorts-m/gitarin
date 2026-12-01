@@ -1,7 +1,7 @@
 import { isFrets, isTuning } from '../theory'
 import type { ChordShape } from '../theory'
 import type { ChordEvent, Song } from './types'
-import { LIMITS, STEPS_PER_BAR, STRUM_RATES } from './types'
+import { DEFAULT_PART_NAME, LIMITS, STEPS_PER_BAR, STRUM_RATES } from './types'
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const isInt = (v: unknown): v is number => Number.isInteger(v)
@@ -15,24 +15,40 @@ function isChordEvent(v: unknown): v is ChordEvent {
     (v.strum === undefined || (STRUM_RATES as readonly unknown[]).includes(v.strum))
 }
 
-/**
- * Checks a stored song from browser storage or the database, including that
- * events point at palette chords, stay inside the song and don't overlap.
- */
-export function isSong(v: unknown): v is Song {
-  if (!isObj(v)) return false
-  if (typeof v.id !== 'string' || typeof v.title !== 'string') return false
-  if (!isInt(v.bpm) || v.bpm < LIMITS.minBpm || v.bpm > LIMITS.maxBpm) return false
+function isPart(v: unknown, chordIds: Set<string>): boolean {
+  if (!isObj(v) || typeof v.id !== 'string' || typeof v.name !== 'string' || v.name.length > LIMITS.maxPartName) return false
   if (!isInt(v.bars) || v.bars < LIMITS.minBars || v.bars > LIMITS.maxBars) return false
-  if (!isTuning(v.tuning)) return false
-  if (typeof v.createdAt !== 'string' || typeof v.updatedAt !== 'string') return false
-  if (!Array.isArray(v.palette) || !v.palette.every(isChordShape)) return false
   if (!Array.isArray(v.events) || !v.events.every(isChordEvent)) return false
-
-  const chordIds = new Set(v.palette.map((c) => c.id))
   const total = v.bars * STEPS_PER_BAR
   const events = [...v.events].sort((a, b) => a.start - b.start)
   return events.every(
     (e, i) => chordIds.has(e.chordId) && e.start + e.length <= total && (i === 0 || events[i - 1].start + events[i - 1].length <= e.start),
   )
+}
+
+/**
+ * Checks a stored song from browser storage or the database, including that
+ * each part's events point at palette chords, stay inside the part and don't overlap.
+ */
+export function isSong(v: unknown): v is Song {
+  if (!isObj(v)) return false
+  if (typeof v.id !== 'string' || typeof v.title !== 'string') return false
+  if (!isInt(v.bpm) || v.bpm < LIMITS.minBpm || v.bpm > LIMITS.maxBpm) return false
+  if (!isTuning(v.tuning)) return false
+  if (typeof v.createdAt !== 'string' || typeof v.updatedAt !== 'string') return false
+  if (!Array.isArray(v.palette) || !v.palette.every(isChordShape)) return false
+  const chordIds = new Set(v.palette.map((c) => c.id))
+  if (!Array.isArray(v.parts) || v.parts.length < 1 || v.parts.length > LIMITS.maxParts) return false
+  return v.parts.every((p) => isPart(p, chordIds))
+}
+
+/**
+ * Brings a stored song up to the current shape. Songs saved before parts
+ * existed had one grid (`bars` + `events`); that becomes a single part.
+ * Anything else is returned as it is, for `isSong` to judge.
+ */
+export function upgradeSong(v: unknown): unknown {
+  if (!isObj(v) || 'parts' in v || !('events' in v)) return v
+  const { bars, events, ...rest } = v
+  return { ...rest, parts: [{ id: 'main', name: DEFAULT_PART_NAME, bars, events }] }
 }

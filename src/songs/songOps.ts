@@ -1,8 +1,8 @@
 import { detectChords, pitchClassesFromFrets, STANDARD_TUNING } from '../theory'
 import type { ChordShape, Frets, Tuning } from '../theory'
 import { minBarsFor } from './grid'
-import type { Song } from './types'
-import { LIMITS } from './types'
+import type { ChordEvent, Part, PlayablePart, Song } from './types'
+import { DEFAULT_PART_NAME, LIMITS } from './types'
 
 export const newId = (): string => crypto.randomUUID()
 
@@ -13,9 +13,8 @@ export function createSong(init: { title?: string; tuning?: Tuning; now?: Date }
     title: init.title ?? 'Untitled song',
     bpm: 90,
     tuning: [...(init.tuning ?? STANDARD_TUNING)],
-    bars: 8,
     palette: [],
-    events: [],
+    parts: [newPart(DEFAULT_PART_NAME)],
     createdAt: now,
     updatedAt: now,
   }
@@ -29,7 +28,7 @@ export function duplicateSong(song: Song, now = new Date()): Song {
     id: newId(),
     title: `${song.title} (copy)`.slice(0, LIMITS.maxTitle),
     palette: song.palette.map((c) => ({ ...c, id: chordIds.get(c.id)!, frets: [...c.frets] })),
-    events: song.events.map((e) => ({ ...e, id: newId(), chordId: chordIds.get(e.chordId)! })),
+    parts: song.parts.map((p) => ({ ...p, id: newId(), events: p.events.map((e) => ({ ...e, id: newId(), chordId: chordIds.get(e.chordId)! })) })),
     tuning: [...song.tuning],
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
@@ -60,7 +59,7 @@ export function editPaletteChord(song: Song, chordId: string, chord: { name: str
     return {
       ...song,
       palette: song.palette.filter((c) => c.id !== chordId),
-      events: song.events.map((e) => (e.chordId === chordId ? { ...e, chordId: twin.id } : e)),
+      parts: mapEvents(song.parts, (events) => events.map((e) => (e.chordId === chordId ? { ...e, chordId: twin.id } : e))),
     }
   }
   return {
@@ -74,7 +73,7 @@ export function removeFromPalette(song: Song, chordId: string): Song {
   return {
     ...song,
     palette: song.palette.filter((c) => c.id !== chordId),
-    events: song.events.filter((e) => e.chordId !== chordId),
+    parts: mapEvents(song.parts, (events) => events.filter((e) => e.chordId !== chordId)),
   }
 }
 
@@ -98,9 +97,106 @@ export function retune(song: Song, tuning: Tuning): Song {
   }
 }
 
-export function setBars(song: Song, bars: number): Song {
-  const clamped = Math.round(Math.min(LIMITS.maxBars, Math.max(minBarsFor(song.events), LIMITS.minBars, bars)))
-  return clamped === song.bars ? song : { ...song, bars: clamped }
+/** How many times each palette chord is placed, across all parts. */
+export function chordUses(song: Song): Map<string, number> {
+  const uses = new Map<string, number>()
+  for (const p of song.parts) for (const e of p.events) uses.set(e.chordId, (uses.get(e.chordId) ?? 0) + 1)
+  return uses
+}
+
+// --- Parts ---
+
+export function newPart(name: string, bars = 8): Part {
+  return { id: newId(), name, bars, events: [] }
+}
+
+/** Applies a change to every part's events, keeping parts whose events didn't change. */
+function mapEvents(parts: Part[], change: (events: ChordEvent[]) => ChordEvent[]): Part[] {
+  return parts.map((p) => {
+    const events = change(p.events)
+    return events.length === p.events.length && events.every((e, i) => e === p.events[i]) ? p : { ...p, events }
+  })
+}
+
+function updatePart(song: Song, partId: string, change: (part: Part) => Part): Song {
+  let changed = false
+  const parts = song.parts.map((p) => {
+    if (p.id !== partId) return p
+    const next = change(p)
+    changed = next !== p
+    return next
+  })
+  return changed ? { ...song, parts } : song
+}
+
+export function setPartEvents(song: Song, partId: string, events: ChordEvent[]): Song {
+  return updatePart(song, partId, (p) => (p.events === events ? p : { ...p, events }))
+}
+
+export function setPartBars(song: Song, partId: string, bars: number): Song {
+  return updatePart(song, partId, (p) => {
+    const clamped = Math.round(Math.min(LIMITS.maxBars, Math.max(minBarsFor(p.events), LIMITS.minBars, bars)))
+    return clamped === p.bars ? p : { ...p, bars: clamped }
+  })
+}
+
+/** Renames a part. Any text is allowed (trimmed to the length limit); an empty name is shown as a placeholder. */
+export function renamePart(song: Song, partId: string, name: string): Song {
+  const next = name.slice(0, LIMITS.maxPartName)
+  return updatePart(song, partId, (p) => (p.name === next ? p : { ...p, name: next }))
+}
+
+/** "Part 3", or the next free number. */
+function nextPartName(song: Song): string {
+  const names = new Set(song.parts.map((p) => p.name))
+  let n = song.parts.length + 1
+  while (names.has(`Part ${n}`)) n++
+  return `Part ${n}`
+}
+
+/** Adds an empty part at the end, as long as the last one. Unchanged at the part limit. */
+export function addPart(song: Song, name?: string): { song: Song; part: Part | null } {
+  if (song.parts.length >= LIMITS.maxParts) return { song, part: null }
+  const last = song.parts[song.parts.length - 1]
+  const part = newPart((name ?? nextPartName(song)).slice(0, LIMITS.maxPartName), last?.bars ?? 8)
+  return { song: { ...song, parts: [...song.parts, part] }, part }
+}
+
+/** Copies a part (with fresh ids) right after the original. */
+export function duplicatePart(song: Song, partId: string): { song: Song; part: Part | null } {
+  const i = song.parts.findIndex((p) => p.id === partId)
+  if (i < 0 || song.parts.length >= LIMITS.maxParts) return { song, part: null }
+  const src = song.parts[i]
+  const part: Part = {
+    ...src,
+    id: newId(),
+    name: `${src.name} (copy)`.slice(0, LIMITS.maxPartName),
+    events: src.events.map((e) => ({ ...e, id: newId() })),
+  }
+  const parts = [...song.parts]
+  parts.splice(i + 1, 0, part)
+  return { song: { ...song, parts }, part }
+}
+
+/** Removes a part; the last remaining part can't be removed. */
+export function removePart(song: Song, partId: string): Song {
+  if (song.parts.length <= 1 || !song.parts.some((p) => p.id === partId)) return song
+  return { ...song, parts: song.parts.filter((p) => p.id !== partId) }
+}
+
+/** Moves a part one place up (-1) or down (+1). */
+export function movePart(song: Song, partId: string, dir: -1 | 1): Song {
+  const i = song.parts.findIndex((p) => p.id === partId)
+  const j = i + dir
+  if (i < 0 || j < 0 || j >= song.parts.length) return song
+  const parts = [...song.parts]
+  ;[parts[i], parts[j]] = [parts[j], parts[i]]
+  return { ...song, parts }
+}
+
+/** One part with the song settings the player needs. */
+export function playablePart(song: Song, part: Part): PlayablePart {
+  return { id: `${song.id}:${part.id}`, bpm: song.bpm, tuning: song.tuning, palette: song.palette, bars: part.bars, events: part.events }
 }
 
 export function setBpm(song: Song, bpm: number): Song {

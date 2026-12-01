@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { addToPalette, createSong } from '../songs'
-import type { Song } from '../songs'
+import { addToPalette, createSong, playablePart } from '../songs'
+import type { PlayablePart } from '../songs'
 import { buildSchedule, eventCovering, formatPosition, TICKS_PER_STEP } from './schedule'
 
-function song(): Song {
+function song(): PlayablePart {
   const base = createSong()
   const c = addToPalette(base, { name: 'C', frets: [null, 3, 2, 0, 1, 0] })
   const g = addToPalette(c.song, { name: 'G', frets: [3, 2, 0, 0, 0, 3] })
   return {
-    ...g.song,
+    ...playablePart(g.song, g.song.parts[0]),
     bars: 2,
     events: [
       // Out of order on purpose: C 0–8, G 8–16 (touching), C again 20–24 (gap before and after).
@@ -19,7 +19,7 @@ function song(): Song {
   }
 }
 
-const brief = (s: Song, metronome = false) =>
+const brief = (s: PlayablePart, metronome = false) =>
   buildSchedule(s, { metronome }).items.map((i) => `${i.tick / TICKS_PER_STEP}:${i.kind}${i.kind === 'strum' ? `(${i.eventId})` : ''}${i.kind === 'click' && i.accent ? '!' : ''}`)
 
 describe('buildSchedule', () => {

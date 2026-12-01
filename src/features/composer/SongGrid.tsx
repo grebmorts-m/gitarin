@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
 import { describePosition, moveEvent, removeEvent, resizeEnd, resizeStart, STEPS_PER_BAR, totalSteps } from '../../songs'
-import type { ChordEvent, Song } from '../../songs'
+import type { ChordEvent, PlayablePart } from '../../songs'
 import { chordColor } from './chordColors'
 import './SongGrid.css'
 
@@ -25,7 +25,7 @@ export interface Ghost {
 }
 
 interface Props {
-  song: Song
+  song: PlayablePart
   selectedId: string | null
   ghost?: Ghost | null
   /** Where playback is, in (fractional) steps; null hides the cursor. Polled every frame while `playing`. */

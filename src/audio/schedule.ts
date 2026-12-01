@@ -1,5 +1,5 @@
 import { STEPS_PER_BAR, strumSteps, totalSteps } from '../songs'
-import type { Song } from '../songs'
+import type { PlayablePart } from '../songs'
 import type { Frets } from '../theory'
 
 /** Tone.js Transport resolution (pulses per quarter note). */
@@ -23,7 +23,7 @@ export interface Schedule {
  * again every strum interval, if it has a strum rate) and damped at its end, unless another chord starts right there (the next strum
  * takes over). With `metronome`, a click on every beat, accented on beat 1.
  */
-export function buildSchedule(song: Song, options: { metronome?: boolean } = {}): Schedule {
+export function buildSchedule(song: PlayablePart, options: { metronome?: boolean } = {}): Schedule {
   const shapes = new Map(song.palette.map((c) => [c.id, c.frets]))
   const events = [...song.events].sort((a, b) => a.start - b.start)
   const starts = new Set(events.map((e) => e.start))
@@ -55,7 +55,7 @@ export function buildSchedule(song: Song, options: { metronome?: boolean } = {})
 }
 
 /** The chord event sounding at a step, if any; used to strum it when playback resumes mid-chord. */
-export function eventCovering(song: Song, step: number) {
+export function eventCovering(song: PlayablePart, step: number) {
   return song.events.find((e) => step > e.start && step < e.start + e.length)
 }
 

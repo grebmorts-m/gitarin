@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { STANDARD_TUNING, TUNING_PRESETS } from '../theory'
 import { isSong } from './guards'
-import { addToPalette, createSong, duplicateSong, editPaletteChord, nameForShape, removeFromPalette, retune, setBars, setBpm } from './songOps'
+import {
+  addPart,
+  addToPalette,
+  chordUses,
+  createSong,
+  duplicatePart,
+  duplicateSong,
+  editPaletteChord,
+  movePart,
+  nameForShape,
+  removeFromPalette,
+  removePart,
+  renamePart,
+  retune,
+  setBpm,
+  setPartBars,
+  setPartEvents,
+} from './songOps'
 
 const C = { name: 'C', frets: [null, 3, 2, 0, 1, 0] }
 const G = { name: 'G', frets: [3, 2, 0, 0, 0, 3] }
@@ -10,13 +27,13 @@ function songWithChords() {
   let song = createSong({ title: 'Test' })
   const a = addToPalette(song, C)
   const b = addToPalette(a.song, G)
-  song = {
-    ...b.song,
-    events: [
-      { id: 'e1', chordId: a.chord.id, start: 0, length: 16 },
-      { id: 'e2', chordId: b.chord.id, start: 16, length: 16 },
-    ],
-  }
+  song = setPartEvents(b.song, b.song.parts[0].id, [
+    { id: 'e1', chordId: a.chord.id, start: 0, length: 16 },
+    { id: 'e2', chordId: b.chord.id, start: 16, length: 16 },
+  ])
+  // A second part using C too, so chord changes must reach every part.
+  const { song: withChorus, part } = addPart(song, 'Chorus')
+  song = setPartEvents(withChorus, part!.id, [{ id: 'e3', chordId: a.chord.id, start: 0, length: 4 }])
   return { song, c: a.chord, g: b.chord }
 }
 
@@ -41,14 +58,14 @@ describe('songOps', () => {
     const { song, c } = songWithChords()
     const next = removeFromPalette(song, c.id)
     expect(next.palette.map((p) => p.name)).toEqual(['G'])
-    expect(next.events.map((e) => e.id)).toEqual(['e2'])
+    expect(next.parts.map((p) => p.events.map((e) => e.id))).toEqual([['e2'], []])
   })
 
   it('edits a palette chord in place, keeping its placements', () => {
     const { song, c } = songWithChords()
     const next = editPaletteChord(song, c.id, { name: 'Cmaj7', frets: [null, 3, 2, 0, 0, 0] })
     expect(next.palette.find((p) => p.id === c.id)).toMatchObject({ name: 'Cmaj7', frets: [null, 3, 2, 0, 0, 0] })
-    expect(next.events).toEqual(song.events)
+    expect(next.parts).toEqual(song.parts)
     expect(editPaletteChord(song, 'nope', G)).toBe(song)
   })
 
@@ -56,7 +73,7 @@ describe('songOps', () => {
     const { song, c, g } = songWithChords()
     const next = editPaletteChord(song, c.id, G)
     expect(next.palette.map((p) => p.id)).toEqual([g.id])
-    expect(next.events.every((e) => e.chordId === g.id)).toBe(true)
+    expect(next.parts.flatMap((p) => p.events).every((e) => e.chordId === g.id)).toBe(true)
   })
 
   it('duplicates with fresh ids and intact links', () => {
@@ -83,11 +100,54 @@ describe('songOps', () => {
     expect(nameForShape([null, null, null, null, null, null], STANDARD_TUNING)).toBe('—')
   })
 
-  it('clamps bars so no chord is cut off', () => {
+  it('clamps a part\'s bars so no chord is cut off', () => {
     const { song } = songWithChords()
-    expect(setBars(song, 1).bars).toBe(2)
-    expect(setBars(song, 500).bars).toBe(128)
-    expect(setBars(song, 12).bars).toBe(12)
+    const id = song.parts[0].id
+    expect(setPartBars(song, id, 1).parts[0].bars).toBe(2)
+    expect(setPartBars(song, id, 500).parts[0].bars).toBe(128)
+    expect(setPartBars(song, id, 12).parts[0].bars).toBe(12)
+    expect(setPartBars(song, id, 8)).toBe(song)
+  })
+
+  it('counts chord uses across parts', () => {
+    const { song, c, g } = songWithChords()
+    expect(chordUses(song).get(c.id)).toBe(2)
+    expect(chordUses(song).get(g.id)).toBe(1)
+  })
+
+  it('starts with one part and adds numbered parts as long as the last', () => {
+    const song = createSong()
+    expect(song.parts.map((p) => p.name)).toEqual(['Arrangement'])
+    const longer = setPartBars(song, song.parts[0].id, 4)
+    const { song: two, part } = addPart(longer)
+    expect(part).toMatchObject({ name: 'Part 2', bars: 4, events: [] })
+    expect(isSong(two)).toBe(true)
+  })
+
+  it('renames parts freely, up to the length limit', () => {
+    const song = createSong()
+    const id = song.parts[0].id
+    expect(renamePart(song, id, 'Verse 1 – rhythm').parts[0].name).toBe('Verse 1 – rhythm')
+    expect(renamePart(song, id, '').parts[0].name).toBe('')
+    expect(renamePart(song, id, 'x'.repeat(100)).parts[0].name).toHaveLength(40)
+  })
+
+  it('duplicates a part right after it, with fresh ids', () => {
+    const { song } = songWithChords()
+    const { song: next, part } = duplicatePart(song, song.parts[0].id)
+    expect(next.parts.map((p) => p.name)).toEqual(['Arrangement', 'Arrangement (copy)', 'Chorus'])
+    expect(part!.events.map((e) => e.chordId)).toEqual(song.parts[0].events.map((e) => e.chordId))
+    expect(part!.events.map((e) => e.id)).not.toEqual(song.parts[0].events.map((e) => e.id))
+  })
+
+  it('moves and removes parts, but never the last one', () => {
+    const { song } = songWithChords()
+    const [a, b] = song.parts
+    expect(movePart(song, b.id, -1).parts.map((p) => p.id)).toEqual([b.id, a.id])
+    expect(movePart(song, a.id, -1)).toBe(song)
+    const one = removePart(song, a.id)
+    expect(one.parts.map((p) => p.id)).toEqual([b.id])
+    expect(removePart(one, b.id)).toBe(one)
   })
 
   it('clamps tempo', () => {

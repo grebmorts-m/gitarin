@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { chordUses } from '../../songs'
 import type { Song } from '../../songs'
 import { prepareAnalyzerFor } from '../analyzer/analyzerState'
 import { ChordDiagram } from '../../ui/ChordDiagram'
@@ -20,8 +21,7 @@ interface Props {
 
 export function Palette({ song, armedId, onChordPointerDown, onArm, onEdit, onRemove }: Props) {
   const [confirmId, setConfirmId] = useState<string | null>(null)
-  const uses = new Map<string, number>()
-  for (const e of song.events) uses.set(e.chordId, (uses.get(e.chordId) ?? 0) + 1)
+  const uses = chordUses(song)
 
   return (
     <section className="palette panel" aria-labelledby="palette-title">

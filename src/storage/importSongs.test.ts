@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addToPalette, createSong, isSong } from '../songs'
+import { addToPalette, createSong, isSong, setPartEvents } from '../songs'
 import type { Song } from '../songs'
 import type { SongRepository } from './SongRepository'
 import { importSongs } from './importSongs'
@@ -25,7 +25,7 @@ class MemoryRepo implements SongRepository {
 
 function songWithChord(title: string) {
   const { song, chord } = addToPalette(createSong({ title, now: new Date('2026-05-01') }), { name: 'C', frets: [null, 3, 2, 0, 1, 0] })
-  return { ...song, events: [{ id: 'e', chordId: chord.id, start: 0, length: 16 }] }
+  return setPartEvents(song, song.parts[0].id, [{ id: 'e', chordId: chord.id, start: 0, length: 16 }])
 }
 
 describe('importSongs', () => {
@@ -40,7 +40,7 @@ describe('importSongs', () => {
     expect(copy.id).not.toBe(a.id)
     expect(copy.createdAt).toBe(a.createdAt)
     expect(isSong(copy)).toBe(true)
-    expect(copy.events[0].chordId).toBe(copy.palette[0].id)
+    expect(copy.parts[0].events[0].chordId).toBe(copy.palette[0].id)
   })
 
   it('keeps unsaved songs locally when the target fails part-way', async () => {
