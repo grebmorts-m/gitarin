@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STANDARD_TUNING, TUNING_PRESETS } from '../theory'
 import { isSong } from './guards'
-import { addToPalette, createSong, duplicateSong, nameForShape, removeFromPalette, retune, setBars, setBpm } from './songOps'
+import { addToPalette, createSong, duplicateSong, editPaletteChord, nameForShape, removeFromPalette, retune, setBars, setBpm } from './songOps'
 
 const C = { name: 'C', frets: [null, 3, 2, 0, 1, 0] }
 const G = { name: 'G', frets: [3, 2, 0, 0, 0, 3] }
@@ -42,6 +42,21 @@ describe('songOps', () => {
     const next = removeFromPalette(song, c.id)
     expect(next.palette.map((p) => p.name)).toEqual(['G'])
     expect(next.events.map((e) => e.id)).toEqual(['e2'])
+  })
+
+  it('edits a palette chord in place, keeping its placements', () => {
+    const { song, c } = songWithChords()
+    const next = editPaletteChord(song, c.id, { name: 'Cmaj7', frets: [null, 3, 2, 0, 0, 0] })
+    expect(next.palette.find((p) => p.id === c.id)).toMatchObject({ name: 'Cmaj7', frets: [null, 3, 2, 0, 0, 0] })
+    expect(next.events).toEqual(song.events)
+    expect(editPaletteChord(song, 'nope', G)).toBe(song)
+  })
+
+  it('merges an edited chord into an identical one', () => {
+    const { song, c, g } = songWithChords()
+    const next = editPaletteChord(song, c.id, G)
+    expect(next.palette.map((p) => p.id)).toEqual([g.id])
+    expect(next.events.every((e) => e.chordId === g.id)).toBe(true)
   })
 
   it('duplicates with fresh ids and intact links', () => {

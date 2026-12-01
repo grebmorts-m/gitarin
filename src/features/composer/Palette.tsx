@@ -14,10 +14,11 @@ interface Props {
   /** Pointer pressed on a chord: the editor decides whether it's a click (arm) or a drag. */
   onChordPointerDown: (e: ReactPointerEvent, chordId: string) => void
   onArm: (chordId: string | null) => void
+  onEdit: (chordId: string) => void
   onRemove: (chordId: string) => void
 }
 
-export function Palette({ song, armedId, onChordPointerDown, onArm, onRemove }: Props) {
+export function Palette({ song, armedId, onChordPointerDown, onArm, onEdit, onRemove }: Props) {
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const uses = new Map<string, number>()
   for (const e of song.events) uses.set(e.chordId, (uses.get(e.chordId) ?? 0) + 1)
@@ -62,6 +63,15 @@ export function Palette({ song, armedId, onChordPointerDown, onArm, onRemove }: 
                 <div className="palette-tools">
                   <button type="button" className="icon-button-sm" aria-label={`Play ${chord.name}`} onClick={() => void strum(chord.frets, song.tuning)}>
                     ▶
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button-sm secondary"
+                    aria-label={`Edit ${chord.name}`}
+                    title={count ? `Edit (changes all ${count} placements)` : 'Edit'}
+                    onClick={() => onEdit(chord.id)}
+                  >
+                    ✎
                   </button>
                   {confirmId === chord.id ? (
                     <button

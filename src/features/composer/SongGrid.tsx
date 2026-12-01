@@ -35,6 +35,8 @@ interface Props {
   onSeek?: (step: number) => void
   onSelect: (id: string | null) => void
   onEventsChange: (events: ChordEvent[]) => void
+  /** Double-click (or Enter) on a placed chord: edit its palette chord. */
+  onEditChord?: (chordId: string) => void
   /** Click on an empty step. */
   onEmptyClick: (step: number) => void
   ref?: Ref<GridApi>
@@ -44,7 +46,7 @@ type Drag =
   | { kind: 'move'; id: string; grab: number; x: number; y: number; moved: boolean }
   | { kind: 'start' | 'end'; id: string }
 
-export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = false, onSeek, onSelect, onEventsChange, onEmptyClick, ref }: Props) {
+export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = false, onSeek, onSelect, onEventsChange, onEditChord, onEmptyClick, ref }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const trackRefs = useRef<(HTMLDivElement | null)[]>([])
   const cursorRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -217,6 +219,7 @@ export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = fa
       next = removeEvent(song.events, ev.id)
       onSelect(null)
     } else if (e.key === 'Escape') onSelect(null)
+    else if (e.key === 'Enter' && onEditChord) onEditChord(ev.chordId)
     else return
     e.preventDefault()
     if (next && next !== song.events) onEventsChange(next)
@@ -289,6 +292,7 @@ export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = fa
                       aria-label={`${name}, ${describePosition(ev.start)}, ${ev.length} sixteenths`}
                       onPointerDown={(e) => startDrag(e, ev, 'move')}
                       onKeyDown={(e) => onBlockKey(e, ev)}
+                      onDoubleClick={() => onEditChord?.(ev.chordId)}
                       onFocus={() => onSelect(ev.id)}
                     >
                       {isHead && <span className="block-handle block-handle-start" onPointerDown={(e) => startDrag(e, ev, 'start')} aria-hidden="true" />}

@@ -11,18 +11,30 @@ import './ChordPickerDialog.css'
 
 interface Props {
   tuning: Tuning
-  /** Shown in the heading, e.g. "bar 3, beat 2". */
-  where: string
-  onAdd: (chord: { name: string; frets: Frets }) => void
+  title: string
+  /** Extra line under the title. */
+  note?: string
+  /** Shape to start from (editing); empty fretboard when omitted. */
+  initial?: { name: string; frets: Frets }
+  /** Text of the confirm button for a chord name, e.g. "Add Am". */
+  submitLabel: (name: string) => string
+  onSubmit: (chord: { name: string; frets: Frets }) => void
   onClose: () => void
 }
 
-/** Modal fretboard + chord finder for adding a new chord straight onto the grid. */
-export function ChordPickerDialog({ tuning, where, onAdd, onClose }: Props) {
+/** Detected chord → finder pickers, when it maps onto them. */
+function finderFor(frets: Frets, tuning: Tuning): FinderChord | null {
+  const [best] = detectChords(frets, tuning)
+  return (best && toFinderChord(best)) || null
+}
+
+/** Modal fretboard + chord finder for adding a chord to the grid or editing one. */
+export function ChordPickerDialog({ tuning, title, note, initial, submitLabel, onSubmit, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [frets, setFrets] = useState<Frets>(MUTED)
-  const [finder, setFinder] = useState<FinderChord>(DEFAULT_FINDER)
-  const [chosen, setChosen] = useState(0)
+  const [frets, setFrets] = useState<Frets>(initial?.frets ?? MUTED)
+  const [finder, setFinder] = useState<FinderChord>(() => (initial && finderFor(initial.frets, tuning)) || DEFAULT_FINDER)
+  // Start on the chord's current name if it's one of the detected names.
+  const [chosen, setChosen] = useState(() => (initial ? Math.max(0, detectChords(initial.frets, tuning).findIndex((m) => m.symbol === initial.name)) : 0))
 
   useEffect(() => {
     const d = ref.current
@@ -38,13 +50,12 @@ export function ChordPickerDialog({ tuning, where, onAdd, onClose }: Props) {
     setFrets(next)
     setChosen(0)
     // Keep the finder in step with what's on the fretboard.
-    const [best] = detectChords(next, tuning)
-    const fc = best && toFinderChord(best)
+    const fc = finderFor(next, tuning)
     if (fc) setFinder(fc)
   }
 
-  const add = () => {
-    if (name) onAdd({ name, frets })
+  const submit = () => {
+    if (name) onSubmit({ name, frets })
   }
 
   return (
@@ -62,13 +73,16 @@ export function ChordPickerDialog({ tuning, where, onAdd, onClose }: Props) {
     >
       <div className="chord-picker-body">
         <header className="chord-picker-head">
-          <h2 id="chord-picker-title">Add a chord at {where}</h2>
+          <h2 id="chord-picker-title">{title}</h2>
           <button type="button" className="secondary icon-close" aria-label="Close" onClick={() => ref.current?.close()}>
             ×
           </button>
         </header>
 
-        <p className="muted chord-picker-hint">Click the frets you're holding, or pick a shape below.</p>
+        <p className="muted chord-picker-hint">
+          {note && <>{note} </>}
+          Click the frets you're holding, or pick a shape below.
+        </p>
 
         <Fretboard frets={frets} tuning={tuning} onChange={changeFrets} />
 
@@ -90,8 +104,8 @@ export function ChordPickerDialog({ tuning, where, onAdd, onClose }: Props) {
             <button type="button" className="secondary" onClick={() => void strum(frets, tuning)} disabled={notes.length === 0}>
               ▶ Strum
             </button>
-            <button type="button" onClick={add} disabled={!name}>
-              {name ? `Add ${name}` : 'Add'}
+            <button type="button" onClick={submit} disabled={!name}>
+              {name ? submitLabel(name) : submitLabel('').trim()}
             </button>
           </div>
         </div>

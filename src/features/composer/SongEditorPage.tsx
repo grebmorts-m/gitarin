@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { addToPalette, defaultLength, describePosition, LIMITS, minBarsFor, newId, placeEvent, removeFromPalette, retune, setBars, setBpm, STEPS_PER_BAR, totalSteps } from '../../songs'
+import { addToPalette, defaultLength, describePosition, editPaletteChord, LIMITS, minBarsFor, newId, placeEvent, removeFromPalette, retune, setBars, setBpm, STEPS_PER_BAR, totalSteps } from '../../songs'
 import type { ChordEvent, Song } from '../../songs'
 import type { Frets } from '../../theory'
 import { useSongStore } from '../../storage/songStoreContext'
@@ -64,8 +64,8 @@ function Editor({ song, update, saveError }: EditorProps) {
   const [chip, setChip] = useState<{ x: number; y: number; chordId: string } | null>(null)
   // What's typed in the tempo box while editing; null shows the song's tempo.
   const [bpmDraft, setBpmDraft] = useState<string | null>(null)
-  // Step where the "add a chord" dialog will place its chord; null when closed.
-  const [pickerStep, setPickerStep] = useState<number | null>(null)
+  // What the chord dialog is doing: placing a new chord at a step, or editing a palette chord.
+  const [picker, setPicker] = useState<{ mode: 'add'; step: number } | { mode: 'edit'; chordId: string } | null>(null)
   const gridRef = useRef<GridApi>(null)
   // Latest song for pointer handlers that outlive a render.
   const songRef = useRef(song)
@@ -181,6 +181,8 @@ function Editor({ song, update, saveError }: EditorProps) {
   }
 
   const armed = song.palette.find((c) => c.id === armedId)
+  const editing = picker?.mode === 'edit' ? song.palette.find((c) => c.id === picker.chordId) : undefined
+  const editingUses = editing ? song.events.filter((e) => e.chordId === editing.id).length : 0
 
   return (
     <div className="editor">
@@ -247,6 +249,7 @@ function Editor({ song, update, saveError }: EditorProps) {
         song={song}
         armedId={armedId}
         onArm={setArmedId}
+        onEdit={(chordId) => setPicker({ mode: 'edit', chordId })}
         onChordPointerDown={onChordPointerDown}
         onRemove={(chordId) => {
           if (armedId === chordId) setArmedId(null)
@@ -261,7 +264,7 @@ function Editor({ song, update, saveError }: EditorProps) {
           <p className="muted grid-help">
             {armed
               ? `Click a beat to place ${armed.name}. Esc to stop.`
-              : 'Drag a chord onto the grid, click a chord and then a beat, or click an empty beat to find a new chord. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes. Space plays; click a bar number to play from there.'}
+              : 'Drag a chord onto the grid, click a chord and then a beat, or click an empty beat to find a new chord. Double-click a placed chord (or ✎ in Chords) to change it. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes. Space plays; click a bar number to play from there.'}
           </p>
         </div>
         <SongGrid
@@ -274,10 +277,11 @@ function Editor({ song, update, saveError }: EditorProps) {
           onSeek={(step) => (playState === 'playing' ? player.seek(step) : play(step))}
           onSelect={setSelectedId}
           onEventsChange={setEvents}
+          onEditChord={(chordId) => setPicker({ mode: 'edit', chordId })}
           onEmptyClick={(step) => {
             if (armedId) place(armedId, step)
             else if (selectedId) setSelectedId(null)
-            else setPickerStep(step)
+            else setPicker({ mode: 'add', step })
           }}
         />
         {song.events.length > 0 && (
@@ -298,15 +302,35 @@ function Editor({ song, update, saveError }: EditorProps) {
         onMetronomeChange={setMetronome}
       />
 
-      {pickerStep != null && (
+      {picker?.mode === 'add' && (
         <ChordPickerDialog
           tuning={song.tuning}
-          where={describePosition(pickerStep)}
-          onAdd={(chord) => {
-            addAndPlace(chord, pickerStep)
-            setPickerStep(null)
+          title={`Add a chord at ${describePosition(picker.step)}`}
+          submitLabel={(name) => `Add ${name}`}
+          onSubmit={(chord) => {
+            addAndPlace(chord, picker.step)
+            setPicker(null)
           }}
-          onClose={() => setPickerStep(null)}
+          onClose={() => setPicker(null)}
+        />
+      )}
+      {picker?.mode === 'edit' && editing && (
+        <ChordPickerDialog
+          key={editing.id}
+          tuning={song.tuning}
+          title={`Edit ${editing.name}`}
+          note={editingUses ? `Changes apply to all ${editingUses} placement${editingUses === 1 ? '' : 's'} in the song.` : undefined}
+          initial={editing}
+          submitLabel={(name) => `Save ${name}`}
+          onSubmit={(chord) => {
+            update((x) => editPaletteChord(x, editing.id, chord))
+            // Merged into an identical chord: don't stay armed with an id that's gone.
+            if (!editPaletteChord(songRef.current, editing.id, chord).palette.some((c) => c.id === editing.id)) {
+              setArmedId((a) => (a === editing.id ? null : a))
+            }
+            setPicker(null)
+          }}
+          onClose={() => setPicker(null)}
         />
       )}
 

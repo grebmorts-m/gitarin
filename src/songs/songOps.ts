@@ -49,6 +49,26 @@ export function addToPalette(song: Song, chord: { name: string; frets: Frets }):
   return { song: { ...song, palette: [...song.palette, created] }, chord: created }
 }
 
+/**
+ * Changes a palette chord's name and shape; every placement follows. If the
+ * result matches another palette chord exactly, the two are merged into that one.
+ */
+export function editPaletteChord(song: Song, chordId: string, chord: { name: string; frets: Frets }): Song {
+  if (!song.palette.some((c) => c.id === chordId)) return song
+  const twin = song.palette.find((c) => c.id !== chordId && c.name === chord.name && sameFrets(c.frets, chord.frets))
+  if (twin) {
+    return {
+      ...song,
+      palette: song.palette.filter((c) => c.id !== chordId),
+      events: song.events.map((e) => (e.chordId === chordId ? { ...e, chordId: twin.id } : e)),
+    }
+  }
+  return {
+    ...song,
+    palette: song.palette.map((c) => (c.id === chordId ? { ...c, name: chord.name, frets: [...chord.frets] } : c)),
+  }
+}
+
 /** Removes a palette chord and every place it is used. */
 export function removeFromPalette(song: Song, chordId: string): Song {
   return {
