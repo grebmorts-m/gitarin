@@ -10,7 +10,16 @@ export interface ChordEvent {
   chordId: string
   start: number
   length: number
+  /**
+   * How often the chord is re-strummed while it lasts, as a note value
+   * (4 = every quarter note). Omitted means it's strummed once.
+   */
+  strum?: StrumRate
 }
+
+/** Strum repeat rates: half, quarter, eighth and sixteenth notes. */
+export const STRUM_RATES = [2, 4, 8, 16] as const
+export type StrumRate = (typeof STRUM_RATES)[number]
 
 export interface Song {
   id: string

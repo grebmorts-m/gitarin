@@ -1,7 +1,7 @@
 import { isFrets, isTuning } from '../theory'
 import type { ChordShape } from '../theory'
 import type { ChordEvent, Song } from './types'
-import { LIMITS, STEPS_PER_BAR } from './types'
+import { LIMITS, STEPS_PER_BAR, STRUM_RATES } from './types'
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const isInt = (v: unknown): v is number => Number.isInteger(v)
@@ -11,7 +11,8 @@ function isChordShape(v: unknown): v is ChordShape {
 }
 
 function isChordEvent(v: unknown): v is ChordEvent {
-  return isObj(v) && typeof v.id === 'string' && typeof v.chordId === 'string' && isInt(v.start) && isInt(v.length) && v.start >= 0 && v.length >= 1
+  return isObj(v) && typeof v.id === 'string' && typeof v.chordId === 'string' && isInt(v.start) && isInt(v.length) && v.start >= 0 && v.length >= 1 &&
+    (v.strum === undefined || (STRUM_RATES as readonly unknown[]).includes(v.strum))
 }
 
 /**

@@ -60,4 +60,13 @@ describe('helpers', () => {
     expect(formatPosition(7.9)).toBe('1.2')
     expect(formatPosition(20)).toBe('2.2')
   })
+
+  it('re-strums a chord at its strum rate until it ends', () => {
+    const s = song()
+    s.events = s.events.map((e) => (e.id === 'c1' ? { ...e, strum: 4 as const } : e.id === 'c2' ? { ...e, strum: 16 as const } : e))
+    expect(brief(s)).toEqual([
+      '0:strum(c1)', '4:strum(c1)', '8:strum(g1)', '16:release',
+      '20:strum(c2)', '21:strum(c2)', '22:strum(c2)', '23:strum(c2)', '24:release',
+    ])
+  })
 })

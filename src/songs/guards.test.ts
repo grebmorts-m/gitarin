@@ -12,6 +12,11 @@ describe('isSong', () => {
     expect(isSong(valid())).toBe(true)
   })
 
+  it('accepts a chord with a strum rate', () => {
+    const s = valid()
+    expect(isSong({ ...s, events: [{ ...s.events[0], strum: 8 }] })).toBe(true)
+  })
+
   it.each([
     ['missing title', (s: ReturnType<typeof valid>) => ({ ...s, title: undefined })],
     ['bad tuning', (s: ReturnType<typeof valid>) => ({ ...s, tuning: ['E', 'A'] })],
@@ -19,6 +24,7 @@ describe('isSong', () => {
     ['unknown chord id', (s: ReturnType<typeof valid>) => ({ ...s, events: [{ ...s.events[0], chordId: 'nope' }] })],
     ['event past the end', (s: ReturnType<typeof valid>) => ({ ...s, events: [{ ...s.events[0], start: 127, length: 4 }] })],
     ['overlapping events', (s: ReturnType<typeof valid>) => ({ ...s, events: [...s.events, { ...s.events[0], id: 'e2', start: 2 }] })],
+    ['unknown strum rate', (s: ReturnType<typeof valid>) => ({ ...s, events: [{ ...s.events[0], strum: 3 }] })],
     ['bad frets', (s: ReturnType<typeof valid>) => ({ ...s, palette: [{ ...s.palette[0], frets: [1, 2] }] })],
   ])('rejects %s', (_label, mutate) => {
     expect(isSong(mutate(valid()))).toBe(false)

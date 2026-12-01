@@ -102,6 +102,18 @@
   outline-offset: 3px;
 }
 
+.block-strum {
+  flex: none;
+  margin-left: var(--space-1);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.3);
+  font-family: var(--font-heading);
+  font-size: 0.7rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
 .block-name {
   flex: 1;
   min-width: 0;

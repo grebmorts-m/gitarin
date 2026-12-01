@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { addToPalette, defaultLength, describePosition, editPaletteChord, LIMITS, minBarsFor, newId, placeEvent, removeFromPalette, retune, setBars, setBpm, STEPS_PER_BAR, totalSteps } from '../../songs'
-import type { ChordEvent, Song } from '../../songs'
+import { addToPalette, defaultLength, describePosition, editPaletteChord, LIMITS, setStrum, strumOptions, minBarsFor, newId, placeEvent, removeFromPalette, retune, setBars, setBpm, STEPS_PER_BAR, totalSteps } from '../../songs'
+import type { ChordEvent, Song, StrumRate } from '../../songs'
 import type { Frets } from '../../theory'
 import { useSongStore } from '../../storage/songStoreContext'
 import { useAuth } from '../../auth/authContext'
@@ -181,6 +181,12 @@ function Editor({ song, update, saveError }: EditorProps) {
   }
 
   const armed = song.palette.find((c) => c.id === armedId)
+  const selectedEvent = song.events.find((e) => e.id === selectedId)
+  const selectedName = selectedEvent && song.palette.find((c) => c.id === selectedEvent.chordId)?.name
+  const strumChoices: { rate: StrumRate | undefined; label: string; title: string }[] = [
+    { rate: undefined, label: 'Once', title: 'Strum once when the chord starts' },
+    ...strumOptions(selectedEvent?.length ?? 0).map((rate) => ({ rate, label: `1/${rate}`, title: `Strum every 1/${rate} note` })),
+  ]
   const editing = picker?.mode === 'edit' ? song.palette.find((c) => c.id === picker.chordId) : undefined
   const editingUses = editing ? song.events.filter((e) => e.chordId === editing.id).length : 0
 
@@ -266,6 +272,33 @@ function Editor({ song, update, saveError }: EditorProps) {
               ? `Click a beat to place ${armed.name}. Esc to stop.`
               : 'Drag a chord onto the grid, click a chord and then a beat, or click an empty beat to find a new chord. Double-click a placed chord (or ✎ in Chords) to change it. Drag a chord’s edges to resize it. Selected: arrows move, Shift+arrows resize, Delete removes. Space plays; click a bar number to play from there.'}
           </p>
+        </div>
+        <div className="strum-bar" role="group" aria-label="Strumming for the selected chord">
+          {selectedEvent ? (
+            <>
+              <span className="strum-label">
+                <span className="chord-name">{selectedName}</span>
+                <span className="muted"> · strum</span>
+              </span>
+              {strumChoices.map((c) => {
+                const active = selectedEvent.strum === c.rate
+                return (
+                  <button
+                    key={c.label}
+                    type="button"
+                    className={`chip ${active ? 'is-active' : ''}`}
+                    aria-pressed={active}
+                    title={c.title}
+                    onClick={() => setEvents(setStrum(song.events, selectedEvent.id, c.rate))}
+                  >
+                    {c.label}
+                  </button>
+                )
+              })}
+            </>
+          ) : (
+            <span className="muted">Select a chord on the grid to set how it’s strummed.</span>
+          )}
         </div>
         <SongGrid
           ref={gridRef}

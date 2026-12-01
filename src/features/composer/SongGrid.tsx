@@ -289,7 +289,7 @@ export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = fa
                       role="button"
                       tabIndex={isHead ? 0 : -1}
                       aria-pressed={selected}
-                      aria-label={`${name}, ${describePosition(ev.start)}, ${ev.length} sixteenths`}
+                      aria-label={`${name}, ${describePosition(ev.start)}, ${ev.length} sixteenths${ev.strum != null ? `, strummed every 1/${ev.strum}` : ''}`}
                       onPointerDown={(e) => startDrag(e, ev, 'move')}
                       onKeyDown={(e) => onBlockKey(e, ev)}
                       onDoubleClick={() => onEditChord?.(ev.chordId)}
@@ -297,6 +297,11 @@ export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = fa
                     >
                       {isHead && <span className="block-handle block-handle-start" onPointerDown={(e) => startDrag(e, ev, 'start')} aria-hidden="true" />}
                       <span className="block-name chord-name">{isHead ? name : `· ${name}`}</span>
+                      {isHead && ev.strum != null && (
+                        <span className="block-strum" title={`Strummed every 1/${ev.strum} note`}>
+                          1/{ev.strum}
+                        </span>
+                      )}
                       {isTail && <span className="block-handle block-handle-end" onPointerDown={(e) => startDrag(e, ev, 'end')} aria-hidden="true" />}
                       {selected && isHead && (
                         <button

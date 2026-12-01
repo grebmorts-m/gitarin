@@ -1,4 +1,4 @@
-import { STEPS_PER_BAR, totalSteps } from '../songs'
+import { STEPS_PER_BAR, strumSteps, totalSteps } from '../songs'
 import type { Song } from '../songs'
 import type { Frets } from '../theory'
 
@@ -19,8 +19,8 @@ export interface Schedule {
 }
 
 /**
- * What to play, in Transport ticks. Each chord is strummed at its start and
- * damped at its end, unless another chord starts right there (the next strum
+ * What to play, in Transport ticks. Each chord is strummed at its start (and
+ * again every strum interval, if it has a strum rate) and damped at its end, unless another chord starts right there (the next strum
  * takes over). With `metronome`, a click on every beat, accented on beat 1.
  */
 export function buildSchedule(song: Song, options: { metronome?: boolean } = {}): Schedule {
@@ -32,8 +32,12 @@ export function buildSchedule(song: Song, options: { metronome?: boolean } = {})
   for (const e of events) {
     const frets = shapes.get(e.chordId)
     if (!frets) continue
-    items.push({ tick: e.start * TICKS_PER_STEP, kind: 'strum', frets, eventId: e.id })
     const end = e.start + e.length
+    // A rate longer than the chord (shouldn't be stored) just means one strum.
+    const every = e.strum != null ? strumSteps(e.strum) : e.length
+    for (let step = e.start; step < end; step += every) {
+      items.push({ tick: step * TICKS_PER_STEP, kind: 'strum', frets, eventId: e.id })
+    }
     if (!starts.has(end)) items.push({ tick: end * TICKS_PER_STEP, kind: 'release' })
   }
 
