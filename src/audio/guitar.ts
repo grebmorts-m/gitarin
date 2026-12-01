@@ -12,6 +12,48 @@ export interface Rig {
   click: Synth
 }
 
+/**
+ * How the guitar sounds. Lower `attackNoise` = less pick click; lower
+ * `dampening` and `brightness` = darker, softer tone; larger `spread` = a
+ * slower, gentler strum.
+ */
+export interface GuitarSound {
+  /** Amount of noise burst that excites each string (the "pick"). Tone.js range 0.1–20. */
+  attackNoise: number
+  /** Cutoff (Hz) of the string's own damping filter: lower = warmer string. */
+  dampening: number
+  /** How long strings ring (0–1). */
+  resonance: number
+  /** Cutoff (Hz) of the low-pass on the whole guitar. */
+  brightness: number
+  /** Output level in dB. */
+  volume: number
+  /** Reverb mix (0–1). */
+  reverb: number
+  /** Seconds between neighbouring strings in a strum. */
+  spread: number
+}
+
+export const SOUND: GuitarSound = {
+  attackNoise: 0.5,
+  dampening: 2400,
+  resonance: 0.97,
+  brightness: 2600,
+  volume: -6,
+  reverb: 0.22,
+  spread: 0.036,
+}
+
+/** Builds six string voices (and their effects) into Tone's current context. */
+export function buildStrings(Tone: ToneModule, sound: GuitarSound = SOUND): PluckSynth[] {
+  const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: sound.reverb }).toDestination()
+  const tone = new Tone.Filter({ frequency: sound.brightness, type: 'lowpass', rolloff: -24 }).connect(reverb)
+  const volume = new Tone.Volume(sound.volume).connect(tone)
+  return Array.from({ length: 6 }, () =>
+    new Tone.PluckSynth({ attackNoise: sound.attackNoise, dampening: sound.dampening, resonance: sound.resonance, release: 0.6 }).connect(volume),
+  )
+}
+
 let rigPromise: Promise<Rig> | null = null
 
 /**
@@ -23,12 +65,7 @@ export function getRig(): Promise<Rig> {
     rigPromise = (async () => {
       const Tone = await import('tone')
       await Tone.start()
-      const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.18 }).toDestination()
-      const tone = new Tone.Filter({ frequency: 3800, type: 'lowpass' }).connect(reverb)
-      const volume = new Tone.Volume(-4).connect(tone)
-      const strings = Array.from({ length: 6 }, () =>
-        new Tone.PluckSynth({ attackNoise: 1.2, dampening: 3600, resonance: 0.97, release: 0.6 }).connect(volume),
-      )
+      const strings = buildStrings(Tone)
       const click = new Tone.Synth({
         oscillator: { type: 'triangle' },
         envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 },
@@ -60,7 +97,7 @@ export interface StrumOptions {
  */
 export function strumAt(rig: Rig, frets: Frets, tuning: Tuning, time: number, options: Omit<StrumOptions, 'time'> = {}): void {
   const { Tone, strings } = rig
-  const { direction = 'down', spread = 0.028 } = options
+  const { direction = 'down', spread = SOUND.spread } = options
   const midi = fretsToMidi(frets, tuning)
   const order = midi.map((_, i) => i)
   if (direction === 'up') order.reverse()
