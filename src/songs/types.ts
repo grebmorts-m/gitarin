@@ -10,18 +10,45 @@ export interface ChordEvent {
   chordId: string
   start: number
   length: number
+  /**
+   * How often the chord is re-strummed while it lasts, as a note value
+   * (4 = every quarter note). Omitted means it's strummed once.
+   */
+  strum?: StrumRate
 }
 
+/** Strum repeat rates: half, quarter, eighth and sixteenth notes. */
+export const STRUM_RATES = [2, 4, 8, 16] as const
+export type StrumRate = (typeof STRUM_RATES)[number]
+
+/** One arrangement of the song (a verse, a chorus, a lead or rhythm line…), with its own length and chords. */
+export interface Part {
+  id: string
+  name: string
+  bars: number
+  events: ChordEvent[]
+}
+
+/** All parts share the song's tempo, tuning and chord palette. There is always at least one part. */
 export interface Song {
   id: string
   title: string
   bpm: number
   tuning: Tuning
-  bars: number
   palette: ChordShape[]
-  events: ChordEvent[]
+  parts: Part[]
   createdAt: string
   updatedAt: string
+}
+
+/** What the player needs to play one part. The id changes per part, so switching parts restarts playback. */
+export interface PlayablePart {
+  id: string
+  bpm: number
+  tuning: Tuning
+  palette: ChordShape[]
+  bars: number
+  events: ChordEvent[]
 }
 
 export const LIMITS = {
@@ -30,4 +57,8 @@ export const LIMITS = {
   minBars: 1,
   maxBars: 128,
   maxTitle: 100,
+  maxParts: 32,
+  maxPartName: 40,
 } as const
+
+export const DEFAULT_PART_NAME = 'Arrangement'

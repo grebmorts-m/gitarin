@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultLength, describePosition, eventAt, fits, gapAround, minBarsFor, moveEvent, placeEvent, removeEvent, resizeEnd, resizeStart, totalSteps } from './grid'
+import { defaultLength, describePosition, eventAt, fits, gapAround, minBarsFor, moveEvent, placeEvent, removeEvent, resizeEnd, resizeStart, setStrum, strumOptions, totalSteps } from './grid'
 import type { ChordEvent } from './types'
 
 const ev = (id: string, start: number, length: number): ChordEvent => ({ id, chordId: 'c', start, length })
@@ -114,5 +114,30 @@ describe('grid', () => {
     expect(describePosition(0)).toBe('bar 1, beat 1')
     expect(describePosition(20)).toBe('bar 2, beat 2')
     expect(describePosition(21)).toBe('bar 2, beat 2, sixteenth 2')
+  })
+
+  it('offers only strum rates that fit inside the chord', () => {
+    expect(strumOptions(16)).toEqual([2, 4, 8, 16])
+    expect(strumOptions(8)).toEqual([2, 4, 8, 16])
+    expect(strumOptions(7)).toEqual([4, 8, 16])
+    expect(strumOptions(3)).toEqual([8, 16])
+    expect(strumOptions(1)).toEqual([16])
+  })
+
+  it('sets and clears a strum rate, refusing one longer than the chord', () => {
+    const withStrum = setStrum(events, 'A', 4)
+    expect(withStrum.find((e) => e.id === 'A')?.strum).toBe(4)
+    expect(setStrum(withStrum, 'A', undefined).find((e) => e.id === 'A')).not.toHaveProperty('strum')
+    expect(setStrum(events, 'A', 2)).not.toBe(events) // 8 steps: a half note fits exactly
+    const short = [ev('S', 0, 3)]
+    expect(setStrum(short, 'S', 4)).toBe(short)
+  })
+
+  it('drops a strum rate when a resize makes the chord too short for it', () => {
+    const halves = setStrum(events, 'A', 2)
+    expect(resizeEnd(halves, 'A', 6, TOTAL).find((e) => e.id === 'A')).not.toHaveProperty('strum')
+    expect(resizeStart(halves, 'A', 1, TOTAL).find((e) => e.id === 'A')).not.toHaveProperty('strum')
+    const eighths = setStrum(events, 'A', 8)
+    expect(resizeEnd(eighths, 'A', 4, TOTAL).find((e) => e.id === 'A')?.strum).toBe(8)
   })
 })

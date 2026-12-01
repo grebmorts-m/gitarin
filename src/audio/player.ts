@@ -1,4 +1,4 @@
-import type { Song } from '../songs'
+import type { PlayablePart } from '../songs'
 import { totalSteps } from '../songs'
 import { clickAt, getRig, releaseAt, strumAt } from './guitar'
 import type { Rig } from './guitar'
@@ -18,7 +18,7 @@ export interface PlayOptions {
  */
 class Player {
   private rig: Rig | null = null
-  private song: Song | null = null
+  private song: PlayablePart | null = null
   private options: PlayOptions = { loop: false, metronome: false }
   private state: PlayState = 'stopped'
   private listeners = new Set<() => void>()
@@ -44,7 +44,7 @@ class Player {
    * Starts or resumes, optionally from a given step. Must be called from a
    * user gesture the first time (browsers require it for audio).
    */
-  async play(song: Song, options: PlayOptions, fromStep?: number): Promise<void> {
+  async play(song: PlayablePart, options: PlayOptions, fromStep?: number): Promise<void> {
     this.rig = await getRig()
     const { Tone } = this.rig
     const transport = Tone.getTransport()
@@ -100,7 +100,9 @@ class Player {
   }
 
   /** Replaces the song and options; reschedules if audio is loaded. Cheap to call on every edit. */
-  update(song: Song, options: PlayOptions): void {
+  update(song: PlayablePart, options: PlayOptions): void {
+    // A different part (or song) replaces what's playing: start over rather than jump into it.
+    if (this.song && this.song.id !== song.id && this.state !== 'stopped') this.stop()
     this.song = song
     this.options = options
     if (!this.rig) return

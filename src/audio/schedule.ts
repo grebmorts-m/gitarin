@@ -1,5 +1,5 @@
-import { STEPS_PER_BAR, totalSteps } from '../songs'
-import type { Song } from '../songs'
+import { STEPS_PER_BAR, strumSteps, totalSteps } from '../songs'
+import type { PlayablePart } from '../songs'
 import type { Frets } from '../theory'
 
 /** Tone.js Transport resolution (pulses per quarter note). */
@@ -19,11 +19,11 @@ export interface Schedule {
 }
 
 /**
- * What to play, in Transport ticks. Each chord is strummed at its start and
- * damped at its end, unless another chord starts right there (the next strum
+ * What to play, in Transport ticks. Each chord is strummed at its start (and
+ * again every strum interval, if it has a strum rate) and damped at its end, unless another chord starts right there (the next strum
  * takes over). With `metronome`, a click on every beat, accented on beat 1.
  */
-export function buildSchedule(song: Song, options: { metronome?: boolean } = {}): Schedule {
+export function buildSchedule(song: PlayablePart, options: { metronome?: boolean } = {}): Schedule {
   const shapes = new Map(song.palette.map((c) => [c.id, c.frets]))
   const events = [...song.events].sort((a, b) => a.start - b.start)
   const starts = new Set(events.map((e) => e.start))
@@ -32,8 +32,12 @@ export function buildSchedule(song: Song, options: { metronome?: boolean } = {})
   for (const e of events) {
     const frets = shapes.get(e.chordId)
     if (!frets) continue
-    items.push({ tick: e.start * TICKS_PER_STEP, kind: 'strum', frets, eventId: e.id })
     const end = e.start + e.length
+    // A rate longer than the chord (shouldn't be stored) just means one strum.
+    const every = e.strum != null ? strumSteps(e.strum) : e.length
+    for (let step = e.start; step < end; step += every) {
+      items.push({ tick: step * TICKS_PER_STEP, kind: 'strum', frets, eventId: e.id })
+    }
     if (!starts.has(end)) items.push({ tick: end * TICKS_PER_STEP, kind: 'release' })
   }
 
@@ -51,7 +55,7 @@ export function buildSchedule(song: Song, options: { metronome?: boolean } = {})
 }
 
 /** The chord event sounding at a step, if any; used to strum it when playback resumes mid-chord. */
-export function eventCovering(song: Song, step: number) {
+export function eventCovering(song: PlayablePart, step: number) {
   return song.events.find((e) => step > e.start && step < e.start + e.length)
 }
 

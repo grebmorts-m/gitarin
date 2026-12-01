@@ -67,7 +67,7 @@ export function SongsPage() {
                   {song.palette.length ? song.palette.map((c) => c.name).join(' · ') : 'No chords yet'}
                 </p>
                 <p className="song-meta muted">
-                  {tuningLabel(song.tuning)} · {song.bpm} BPM · {song.bars} {song.bars === 1 ? 'bar' : 'bars'} · edited{' '}
+                  {tuningLabel(song.tuning)} · {song.bpm} BPM · {song.parts.length} {song.parts.length === 1 ? 'part' : 'parts'} · edited{' '}
                   {dateFormat.format(new Date(song.updatedAt))}
                 </p>
               </Link>

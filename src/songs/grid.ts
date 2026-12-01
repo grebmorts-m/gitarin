@@ -1,5 +1,5 @@
-import type { ChordEvent } from './types'
-import { STEPS_PER_BAR } from './types'
+import type { ChordEvent, StrumRate } from './types'
+import { STEPS_PER_BAR, STRUM_RATES } from './types'
 
 /**
  * Pure editing operations on a single chord track. Events never overlap and
@@ -62,6 +62,36 @@ export function moveEvent(events: ChordEvent[], id: string, start: number, total
   return sortEvents(events.map((e) => (e.id === id ? { ...e, start } : e)))
 }
 
+/** Steps between strums at a rate (a 1/8 strum is every 2 sixteenth steps). */
+export function strumSteps(rate: StrumRate): number {
+  return STEPS_PER_BAR / rate
+}
+
+/** Strum rates that fit a chord of this length: never a gap longer than the chord itself. */
+export function strumOptions(length: number): StrumRate[] {
+  return STRUM_RATES.filter((r) => strumSteps(r) <= length)
+}
+
+/** Drops a strum rate the event has become too short for, so it falls back to one strum. */
+function fitStrum(e: ChordEvent): ChordEvent {
+  if (e.strum == null || strumSteps(e.strum) <= e.length) return e
+  const { strum: _, ...rest } = e
+  return rest
+}
+
+/** Sets how an event is strummed; undefined means once. Ignored if the rate doesn't fit the event. */
+export function setStrum(events: ChordEvent[], id: string, strum: StrumRate | undefined): ChordEvent[] {
+  const ev = events.find((e) => e.id === id)
+  if (!ev || ev.strum === strum) return events
+  if (strum != null && !strumOptions(ev.length).includes(strum)) return events
+  return events.map((e) => {
+    if (e.id !== id) return e
+    if (strum != null) return { ...e, strum }
+    const { strum: _, ...rest } = e
+    return rest
+  })
+}
+
 /** Sets where an event ends (exclusive), clamped between one step and the next event or song end. */
 export function resizeEnd(events: ChordEvent[], id: string, end: number, total: number): ChordEvent[] {
   const ev = events.find((e) => e.id === id)
@@ -69,7 +99,7 @@ export function resizeEnd(events: ChordEvent[], id: string, end: number, total: 
   const gap = gapAround(events, ev.start, total, id)!
   const clampedEnd = Math.max(ev.start + 1, Math.min(end, gap.to))
   if (clampedEnd === ev.start + ev.length) return events
-  return events.map((e) => (e.id === id ? { ...e, length: clampedEnd - ev.start } : e))
+  return events.map((e) => (e.id === id ? fitStrum({ ...e, length: clampedEnd - ev.start }) : e))
 }
 
 /** Sets where an event starts while keeping its end, clamped to the previous event and one step. */
@@ -80,7 +110,7 @@ export function resizeStart(events: ChordEvent[], id: string, start: number, tot
   const gap = gapAround(events, ev.start, total, id)!
   const clampedStart = Math.min(end - 1, Math.max(start, gap.from))
   if (clampedStart === ev.start) return events
-  return sortEvents(events.map((e) => (e.id === id ? { ...e, start: clampedStart, length: end - clampedStart } : e)))
+  return sortEvents(events.map((e) => (e.id === id ? fitStrum({ ...e, start: clampedStart, length: end - clampedStart }) : e)))
 }
 
 export function removeEvent(events: ChordEvent[], id: string): ChordEvent[] {

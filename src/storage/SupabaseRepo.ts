@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { isSong, LIMITS } from '../songs'
+import { isSong, LIMITS, upgradeSong } from '../songs'
 import type { Song } from '../songs'
 import type { SongRepository } from './SongRepository'
 
@@ -17,7 +17,7 @@ export class SupabaseRepo implements SongRepository {
     const { data, error } = await this.client.from('songs').select('id, data').order('updated_at', { ascending: false })
     if (error) throw new Error(error.message)
     // The row id is authoritative; skip documents that fail validation rather than crash the app.
-    return (data ?? []).map((row: { id: string; data: unknown }) => ({ ...(row.data as object), id: row.id })).filter(isSong)
+    return (data ?? []).map((row: { id: string; data: unknown }) => upgradeSong({ ...(row.data as object), id: row.id })).filter(isSong)
   }
 
   async save(song: Song): Promise<void> {

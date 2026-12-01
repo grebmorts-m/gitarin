@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
 import { describePosition, moveEvent, removeEvent, resizeEnd, resizeStart, STEPS_PER_BAR, totalSteps } from '../../songs'
-import type { ChordEvent, Song } from '../../songs'
+import type { ChordEvent, PlayablePart } from '../../songs'
 import { chordColor } from './chordColors'
 import './SongGrid.css'
 
@@ -25,7 +25,7 @@ export interface Ghost {
 }
 
 interface Props {
-  song: Song
+  song: PlayablePart
   selectedId: string | null
   ghost?: Ghost | null
   /** Where playback is, in (fractional) steps; null hides the cursor. Polled every frame while `playing`. */
@@ -35,6 +35,8 @@ interface Props {
   onSeek?: (step: number) => void
   onSelect: (id: string | null) => void
   onEventsChange: (events: ChordEvent[]) => void
+  /** Double-click (or Enter) on a placed chord: edit its palette chord. */
+  onEditChord?: (chordId: string) => void
   /** Click on an empty step. */
   onEmptyClick: (step: number) => void
   ref?: Ref<GridApi>
@@ -44,7 +46,7 @@ type Drag =
   | { kind: 'move'; id: string; grab: number; x: number; y: number; moved: boolean }
   | { kind: 'start' | 'end'; id: string }
 
-export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = false, onSeek, onSelect, onEventsChange, onEmptyClick, ref }: Props) {
+export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = false, onSeek, onSelect, onEventsChange, onEditChord, onEmptyClick, ref }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const trackRefs = useRef<(HTMLDivElement | null)[]>([])
   const cursorRefs = useRef<(HTMLDivElement | null)[]>([])
@@ -217,6 +219,7 @@ export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = fa
       next = removeEvent(song.events, ev.id)
       onSelect(null)
     } else if (e.key === 'Escape') onSelect(null)
+    else if (e.key === 'Enter' && onEditChord) onEditChord(ev.chordId)
     else return
     e.preventDefault()
     if (next && next !== song.events) onEventsChange(next)
@@ -286,13 +289,19 @@ export function SongGrid({ song, selectedId, ghost, cursorPosition, playing = fa
                       role="button"
                       tabIndex={isHead ? 0 : -1}
                       aria-pressed={selected}
-                      aria-label={`${name}, ${describePosition(ev.start)}, ${ev.length} sixteenths`}
+                      aria-label={`${name}, ${describePosition(ev.start)}, ${ev.length} sixteenths${ev.strum != null ? `, strummed every 1/${ev.strum}` : ''}`}
                       onPointerDown={(e) => startDrag(e, ev, 'move')}
                       onKeyDown={(e) => onBlockKey(e, ev)}
+                      onDoubleClick={() => onEditChord?.(ev.chordId)}
                       onFocus={() => onSelect(ev.id)}
                     >
                       {isHead && <span className="block-handle block-handle-start" onPointerDown={(e) => startDrag(e, ev, 'start')} aria-hidden="true" />}
                       <span className="block-name chord-name">{isHead ? name : `· ${name}`}</span>
+                      {isHead && ev.strum != null && (
+                        <span className="block-strum" title={`Strummed every 1/${ev.strum} note`}>
+                          1/{ev.strum}
+                        </span>
+                      )}
                       {isTail && <span className="block-handle block-handle-end" onPointerDown={(e) => startDrag(e, ev, 'end')} aria-hidden="true" />}
                       {selected && isHead && (
                         <button

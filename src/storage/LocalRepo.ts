@@ -1,4 +1,4 @@
-import { isSong } from '../songs'
+import { isSong, upgradeSong } from '../songs'
 import type { Song } from '../songs'
 import type { SongRepository } from './SongRepository'
 
@@ -22,7 +22,7 @@ export class LocalRepo implements SongRepository {
       const raw = this.storage.getItem(this.key)
       if (!raw) return []
       const parsed: unknown = JSON.parse(raw)
-      return Array.isArray(parsed) ? parsed.filter(isSong) : []
+      return Array.isArray(parsed) ? parsed.map(upgradeSong).filter(isSong) : []
     } catch {
       return []
     }

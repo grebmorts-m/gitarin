@@ -1,0 +1,73 @@
+.chord-picker {
+  width: min(960px, calc(100vw - 2 * var(--space-3)));
+  max-height: calc(100vh - 2 * var(--space-4));
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.5);
+}
+
+.chord-picker::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.chord-picker-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.chord-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.chord-picker-head h2 {
+  margin: 0;
+}
+
+.icon-close {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.chord-picker-hint {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.chord-picker-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chord-picker-name {
+  font-size: 2rem;
+  margin: 0 var(--space-2) 0 0;
+}
+
+.chord-picker-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* The finder is a panel on the analyzer page; inside the dialog it's flat. */
+.chord-picker .finder {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.chord-picker .finder h2 {
+  font-size: 1.1rem;
+}

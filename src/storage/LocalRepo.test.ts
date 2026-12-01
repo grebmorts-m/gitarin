@@ -12,6 +12,16 @@ function memoryStorage() {
 }
 
 describe('LocalRepo', () => {
+  it('loads songs saved before parts existed as a single part', async () => {
+    const storage = memoryStorage()
+    const { parts, ...rest } = createSong({ title: 'Old' })
+    storage.setItem('k', JSON.stringify([{ ...rest, bars: 4, events: [] }]))
+    const [song] = await new LocalRepo(storage, 'k').list()
+    expect(song.title).toBe('Old')
+    expect(song.parts).toEqual([{ id: 'main', name: 'Arrangement', bars: 4, events: [] }])
+    expect(parts).toHaveLength(1)
+  })
+
   it('saves, updates, lists newest first and removes', async () => {
     const storage = memoryStorage()
     const repo = new LocalRepo(storage, 'k')
