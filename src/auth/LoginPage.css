@@ -37,13 +37,47 @@
   gap: var(--space-1);
 }
 
-.field > span {
+.field > span,
+.field > label {
   font-family: var(--font-heading);
   font-weight: 600;
 }
 
 .field small {
   font-size: 0.78rem;
+}
+
+.password-input {
+  position: relative;
+  display: flex;
+}
+
+.password-input input {
+  flex: 1;
+  min-width: 0;
+}
+
+.password-input.is-revealable input {
+  padding-right: 40px;
+}
+
+button.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+}
+
+button.password-toggle:hover {
+  color: var(--text);
+  filter: none;
 }
 
 .auth-error {

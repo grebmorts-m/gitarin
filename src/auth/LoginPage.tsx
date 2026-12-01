@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useId, useState } from 'react'
+import type { FormEvent, InputHTMLAttributes } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { MIN_PASSWORD, USERNAME_RULES } from './username'
@@ -17,6 +17,8 @@ export function LoginPage() {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const passwordId = useId()
+  const confirmId = useId()
   usePageTitle(user ? 'Your account' : mode === 'login' ? 'Log in' : 'Create account')
 
   if (!configured) {
@@ -106,10 +108,11 @@ export function LoginPage() {
           />
           {mode === 'signup' && <small className="muted">{USERNAME_RULES} Not case-sensitive.</small>}
         </label>
-        <label className="field">
-          <span>Password</span>
-          <input
-            type="password"
+        <div className="field">
+          <label htmlFor={passwordId}>Password</label>
+          <PasswordInput
+            id={passwordId}
+            revealable
             name="password"
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             value={password}
@@ -118,12 +121,12 @@ export function LoginPage() {
             minLength={mode === 'signup' ? MIN_PASSWORD : undefined}
           />
           {mode === 'signup' && <small className="muted">At least {MIN_PASSWORD} characters. There’s no password reset, so keep it somewhere safe.</small>}
-        </label>
+        </div>
         {mode === 'signup' && (
-          <label className="field">
-            <span>Repeat password</span>
-            <input type="password" name="confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
-          </label>
+          <div className="field">
+            <label htmlFor={confirmId}>Repeat password</label>
+            <PasswordInput id={confirmId} revealable name="confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+          </div>
         )}
 
         {error && (
@@ -137,5 +140,41 @@ export function LoginPage() {
         </button>
       </form>
     </section>
+  )
+}
+
+type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { revealable?: boolean }
+
+function PasswordInput({ revealable = false, ...props }: PasswordInputProps) {
+  const [shown, setShown] = useState(false)
+  const visible = revealable && shown
+  return (
+    <div className={revealable ? 'password-input is-revealable' : 'password-input'}>
+      <input {...props} type={visible ? 'text' : 'password'} />
+      {revealable && (
+        <button type="button" className="password-toggle" onClick={() => setShown((v) => !v)} aria-label={visible ? 'Hide password' : 'Show password'} aria-pressed={visible} title={visible ? 'Hide password' : 'Show password'}>
+          {visible ? <EyeOffIcon /> : <EyeIcon />}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function EyeIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
+function EyeOffIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+      <path d="M2 2l20 20" />
+    </svg>
   )
 }
