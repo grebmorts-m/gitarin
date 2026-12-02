@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useAuth } from '../auth/authContext'
 import { ImportPrompt } from '../auth/ImportPrompt'
+import { AccountMenu } from './AccountMenu'
 import './Layout.css'
 
 export function Layout() {
@@ -20,14 +21,7 @@ export function Layout() {
         </nav>
         <div className="topbar-right">
           {user ? (
-            <>
-              <NavLink to="/login" className="topbar-user" title="Your account">
-                {user.username}
-              </NavLink>
-              <button type="button" className="link-button" onClick={() => void signOut()}>
-                Log out
-              </button>
-            </>
+            <AccountMenu username={user.username} onSignOut={() => void signOut()} />
           ) : configured ? (
             <NavLink to="/login">Log in</NavLink>
           ) : null}

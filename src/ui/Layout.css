@@ -84,16 +84,69 @@
   gap: var(--space-2);
 }
 
-.topbar-user {
+.avatar-button,
+.avatar-large {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  font-family: var(--font-heading);
+  font-weight: 700;
   color: var(--text);
+  background: var(--accent-2);
+  border: 2px solid var(--accent);
 }
 
-.topbar-user::before {
-  content: '●';
-  color: var(--accent);
-  margin-right: 6px;
-  font-size: 0.7em;
-  vertical-align: middle;
+button.avatar-button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.avatar-large {
+  width: 56px;
+  height: 56px;
+  font-size: 1.5rem;
+}
+
+.account-dialog {
+  width: min(360px, calc(100vw - 2 * var(--space-3)));
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.5);
+}
+
+.account-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.account-dialog-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.account-dialog-body h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-dialog-body p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.account-dialog-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .import-banner {
