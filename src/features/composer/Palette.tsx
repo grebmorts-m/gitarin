@@ -6,8 +6,11 @@ import type { Song } from '../../songs'
 import { prepareAnalyzerFor } from '../analyzer/analyzerState'
 import { ChordDiagram } from '../../ui/ChordDiagram'
 import { strum } from '../../audio/guitar'
+import { useLocalStorage } from '../../ui/useLocalStorage'
 import { chordColor } from './chordColors'
 import './Palette.css'
+
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
 
 interface Props {
   song: Song
@@ -30,6 +33,8 @@ export function Palette({ song, armedId, selectedChordId = null, onChordPointerD
   // One tab stop for the strip: arrows move between chords.
   const [current, setCurrent] = useState(0)
   const [hovered, setHovered] = useState<string | null>(null)
+  // Chips show names by default; shapes on request, remembered across visits.
+  const [showShapes, setShowShapes] = useLocalStorage('gitarin.palette.shapes', false, isBool)
   const listRef = useRef<HTMLUListElement>(null)
   const uses = chordUses(song)
   const active = Math.min(current, song.palette.length - 1)
@@ -65,7 +70,7 @@ export function Palette({ song, armedId, selectedChordId = null, onChordPointerD
           </p>
         ) : (
           <div className="palette-scroll">
-            <ul className="palette-list" ref={listRef} aria-label="Chords in this song. Arrow keys move between them, Enter picks one to place.">
+            <ul className={`palette-list ${showShapes ? 'is-shapes' : ''}`} ref={listRef} aria-label="Chords in this song. Arrow keys move between them, Enter picks one to place.">
               {song.palette.map((chord, i) => {
                 const armed = chord.id === armedId
                 return (
@@ -105,6 +110,11 @@ export function Palette({ song, armedId, selectedChordId = null, onChordPointerD
                           {i + 1}
                         </span>
                       )}
+                      {showShapes && (
+                        <span className="palette-shape" aria-hidden="true">
+                          <ChordDiagram frets={chord.frets} width={108} />
+                        </span>
+                      )}
                       <span className="palette-name chord-name">{chord.name}</span>
                     </button>
                   </li>
@@ -114,6 +124,22 @@ export function Palette({ song, armedId, selectedChordId = null, onChordPointerD
           </div>
         )}
         <div className="palette-extra">
+          {song.palette.length > 0 && (
+            <button
+              type="button"
+              className={`palette-view-toggle ${showShapes ? 'is-on' : ''}`}
+              aria-pressed={showShapes}
+              aria-label="Show chord shapes"
+              title={showShapes ? 'Show chord names only' : 'Show chord shapes'}
+              onClick={() => setShowShapes((v) => !v)}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 4v16M10 4v16M14 4v16M18 4v16M6 4h12M6 9.5h12M6 15h12" />
+                <circle cx="14" cy="12" r="1.6" fill="currentColor" />
+              </svg>
+              <span className="palette-view-label">Shapes</span>
+            </button>
+          )}
           {song.palette.length > 0 && (
             <Link to="/analyzer" className="palette-add" aria-label="Find a chord in the analyzer" onClick={() => prepareAnalyzerFor(song)}>
               + Find a chord
