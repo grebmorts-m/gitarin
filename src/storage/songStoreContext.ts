@@ -8,6 +8,8 @@ export interface SongStore {
   status: StoreStatus
   /** Most recently updated first. */
   songs: Song[]
+  /** True while an edit is waiting to be written or being written. */
+  saving: boolean
   /** Set when the last save failed; cleared by the next successful save. */
   saveError: string | null
   create: (init?: Parameters<typeof createSong>[0]) => Song

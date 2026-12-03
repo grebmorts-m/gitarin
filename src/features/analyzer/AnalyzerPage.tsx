@@ -12,6 +12,7 @@ import { ANALYZER_KEYS } from './analyzerState'
 import { nameForShape } from '../../songs'
 import { usePageTitle } from '../../ui/usePageTitle'
 import './AnalyzerPage.css'
+import { PlayIcon } from '../../ui/icons'
 
 export function AnalyzerPage() {
   usePageTitle('Chord analyzer')
@@ -45,7 +46,7 @@ export function AnalyzerPage() {
       </header>
 
       <p className="muted analyzer-hint">
-        Click the frets you're holding. Click a dot again (or the open column) to mute that string.
+        Pick the frets you’re holding. Pick a dot again, or the open column, to mute that string.
       </p>
 
       <Fretboard frets={frets} tuning={tuning} onChange={changeFrets} />
@@ -101,8 +102,9 @@ export function AnalyzerPage() {
           )}
 
           <div className="result-actions">
-            <button type="button" onClick={() => void strum(frets, tuning)} disabled={notes.length === 0}>
-              ▶ Strum
+            <button type="button" className="with-icon" onClick={() => void strum(frets, tuning)} disabled={notes.length === 0}>
+              <PlayIcon size={14} />
+              Strum
             </button>
             <button type="button" className="secondary" onClick={showShapes} disabled={!match}>
               Other shapes

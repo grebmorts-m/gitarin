@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/features/composer/SongGrid.css"
+        ],
+        "createdAt": "2026-12-03T14:48:32.093Z",
+        "reason": "Claude triage: .grid-track inset -2px is the grid's closing bar line and the 2px dashed edges mark chords continuing across rows; both are documented in DESIGN.md (Song Grid), not accent stripes"
+      }
+    ]
+  }
+}

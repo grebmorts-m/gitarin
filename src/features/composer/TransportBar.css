@@ -1,11 +1,11 @@
+/* Floating transport. One row at every width; on phones secondary readouts drop and toggles go icon-only. */
 .transport {
   position: sticky;
-  bottom: var(--space-3);
+  bottom: max(var(--space-3), env(safe-area-inset-bottom));
   z-index: 20;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) * 1.5);
@@ -14,14 +14,42 @@
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
 }
 
+.transport button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
 .transport-play {
   width: 48px;
   height: 48px;
   padding: 0;
   border-radius: 50%;
-  font-size: 1.05rem;
+  background: var(--accent-2);
+  color: var(--text);
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.transport-play.is-playing {
   background: var(--accent);
   color: #10130f;
+}
+
+/* The chord sounding now, beside the part it belongs to. */
+.transport-chord {
+  flex: none;
+  margin: 0;
+  min-width: 2.5em;
+  font-size: 1.25rem;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.transport-chord:empty {
+  display: none;
 }
 
 .transport-stop {
@@ -32,7 +60,9 @@
 }
 
 .transport-part {
-  max-width: 14em;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 16em;
   margin: 0;
   font-size: 1rem;
   white-space: nowrap;
@@ -41,15 +71,19 @@
 }
 
 .transport-position {
-  min-width: 6.5em;
+  flex: none;
+  min-width: 5.5em;
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .transport-bpm {
+  flex: none;
   font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 .transport-toggles {
@@ -58,56 +92,66 @@
   margin-left: auto;
 }
 
-.toggle {
+button.toggle {
+  gap: 6px;
+  height: 40px;
   background: transparent;
   border-color: var(--border);
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
-.toggle:hover {
+button.toggle:hover {
   filter: none;
   border-color: var(--accent);
 }
 
-.toggle.is-on {
+button.toggle.is-on {
   background: var(--accent-2);
   border-color: var(--accent-2);
 }
 
-/* Phones: one compact row, so the bar covers as little of the grid as possible. */
+/* Medium widths: tempo goes first (it's in the header too). */
+@media (max-width: 900px) {
+  .transport-bpm {
+    display: none;
+  }
+}
+
+/* Phones: compact row in the thumb zone. */
 @media (max-width: 640px) {
   .transport {
-    flex-wrap: nowrap;
     gap: var(--space-2);
-    bottom: var(--space-2);
+    bottom: max(var(--space-2), env(safe-area-inset-bottom));
     padding: 6px var(--space-2);
   }
 
   .transport-play {
-    width: 40px;
-    height: 40px;
-    flex: none;
+    width: 44px;
+    height: 44px;
   }
 
   .transport-stop {
-    width: 34px;
-    height: 34px;
-    flex: none;
+    width: 40px;
+    height: 40px;
+  }
+
+  .transport-part {
+    flex: 1 1 0;
   }
 
   .transport-position {
     min-width: 0;
     font-size: 1rem;
-    white-space: nowrap;
   }
 
-  .transport-position .muted,
-  .transport-bpm {
+  button.toggle {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .toggle-label {
     display: none;
-  }
-
-  .toggle {
-    padding: 6px 10px;
-    font-size: 0.85rem;
   }
 }

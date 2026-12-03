@@ -65,7 +65,7 @@
 
 .shape-tab {
   font-family: var(--font-heading);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
   letter-spacing: 0.08em;
 }
@@ -76,8 +76,10 @@
   right: 6px;
   width: 28px;
   height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
-  font-size: 0.7rem;
   border-radius: 50%;
 }
 

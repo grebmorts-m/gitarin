@@ -6,6 +6,7 @@ import { strum } from '../../audio/guitar'
 import { finderSymbol } from './finderChord'
 import './ChordFinder.css'
 import type { FinderChord } from './finderChord'
+import { PlayIcon } from '../../ui/icons'
 
 interface Props {
   chord: FinderChord
@@ -77,7 +78,7 @@ export function ChordFinder({ chord, tuning, selected, onChordChange, onPick }: 
                 aria-label={`Play ${symbol} ${tab}`}
                 onClick={() => void strum(s.frets, tuning)}
               >
-                ▶
+                <PlayIcon size={14} />
               </button>
             </li>
           )

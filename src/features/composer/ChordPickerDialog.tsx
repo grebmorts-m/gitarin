@@ -5,6 +5,7 @@ import type { ChordShape, Frets, Tuning } from '../../theory'
 import { nameForShape } from '../../songs'
 import { strum } from '../../audio/guitar'
 import { ChordDiagram } from '../../ui/ChordDiagram'
+import { PlayIcon } from '../../ui/icons'
 import { chordColor } from './chordColors'
 import { Fretboard } from '../analyzer/Fretboard'
 import { ChordFinder } from '../analyzer/ChordFinder'
@@ -15,7 +16,9 @@ import './ChordPickerDialog.css'
 interface Props {
   tuning: Tuning
   title: string
-  /** Extra line under the title. */
+  /** Where the chord goes, under the title. */
+  subtitle?: string
+  /** Extra line before the fretboard. */
   note?: string
   /** Shape to start from (editing); empty fretboard when omitted. */
   initial?: { name: string; frets: Frets }
@@ -35,7 +38,7 @@ function finderFor(frets: Frets, tuning: Tuning): FinderChord | null {
 }
 
 /** Modal fretboard + chord finder for adding a chord to the grid or editing one. */
-export function ChordPickerDialog({ tuning, title, note, initial, submitLabel, onSubmit, onClose, songChords = [], onPickExisting }: Props) {
+export function ChordPickerDialog({ tuning, title, subtitle, note, initial, submitLabel, onSubmit, onClose, songChords = [], onPickExisting }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [frets, setFrets] = useState<Frets>(initial?.frets ?? MUTED)
   const [finder, setFinder] = useState<FinderChord>(() => (initial && finderFor(initial.frets, tuning)) || DEFAULT_FINDER)
@@ -79,66 +82,72 @@ export function ChordPickerDialog({ tuning, title, note, initial, submitLabel, o
     >
       <div className="chord-picker-body">
         <header className="chord-picker-head">
-          <h2 id="chord-picker-title">{title}</h2>
+          <div className="chord-picker-titles">
+            <h2 id="chord-picker-title">{title}</h2>
+            {subtitle && <p className="muted chord-picker-subtitle">{subtitle}</p>}
+          </div>
           <button type="button" className="secondary icon-close" aria-label="Close" onClick={() => ref.current?.close()}>
             ×
           </button>
         </header>
+        <div className="chord-picker-scroll">
+          {onPickExisting && songChords.length > 0 && (
+            <section className="chord-picker-existing" aria-labelledby="chord-picker-existing-title">
+              <h3 id="chord-picker-existing-title">Chords in this song</h3>
+              <ul>
+                {songChords.map((c, i) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      className="existing-chord"
+                      style={{ '--chord-color': chordColor(i) } as CSSProperties}
+                      title={`Add ${c.name}`}
+                      onClick={() => onPickExisting(c.id)}
+                    >
+                      <span className="chord-name">{c.name}</span>
+                      <ChordDiagram frets={c.frets} width={56} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-        {onPickExisting && songChords.length > 0 && (
-          <section className="chord-picker-existing" aria-labelledby="chord-picker-existing-title">
-            <h3 id="chord-picker-existing-title">Chords in this song</h3>
-            <ul>
-              {songChords.map((c, i) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    className="existing-chord"
-                    style={{ '--chord-color': chordColor(i) } as CSSProperties}
-                    title={`Add ${c.name}`}
-                    onClick={() => onPickExisting(c.id)}
-                  >
-                    <span className="chord-name">{c.name}</span>
-                    <ChordDiagram frets={c.frets} width={56} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          <p className="muted chord-picker-hint">
+            {note && <>{note} </>}
+            {onPickExisting && songChords.length > 0 ? 'Or make a new one: pick' : 'Pick'} the frets you’re holding, or a shape below.
+          </p>
 
-        <p className="muted chord-picker-hint">
-          {note && <>{note} </>}
-          {onPickExisting && songChords.length > 0 ? 'Or make a new one: click' : 'Click'} the frets you're holding, or pick a shape below.
-        </p>
+          <Fretboard frets={frets} tuning={tuning} onChange={changeFrets} />
 
-        <Fretboard frets={frets} tuning={tuning} onChange={changeFrets} />
-
-        <div className="chord-picker-result" aria-live="polite">
-          <span className="chord-name chord-picker-name">{name ?? '—'}</span>
-          {matches.length > 1 &&
-            matches.map((m, i) => (
-              <button
-                key={m.symbol}
-                type="button"
-                className={`chip ${m === match ? 'is-active' : ''}`}
-                aria-pressed={m === match}
-                onClick={() => setChosen(i)}
-              >
-                {m.symbol}
-              </button>
-            ))}
-          <div className="chord-picker-actions">
-            <button type="button" className="secondary" onClick={() => void strum(frets, tuning)} disabled={notes.length === 0}>
-              ▶ Strum
-            </button>
-            <button type="button" onClick={submit} disabled={!name}>
-              {name ? submitLabel(name) : submitLabel('').trim()}
-            </button>
-          </div>
+          <ChordFinder chord={finder} tuning={tuning} selected={frets} onChordChange={setFinder} onPick={changeFrets} />
         </div>
-
-        <ChordFinder chord={finder} tuning={tuning} selected={frets} onChordChange={setFinder} onPick={changeFrets} />
+        <footer className="chord-picker-foot">
+          <div className="chord-picker-result" aria-live="polite">
+            {name ? <span className="chord-name chord-picker-name">{name}</span> : <span className="muted chord-picker-empty">Tap the frets you’re holding</span>}
+            {matches.length > 1 &&
+              matches.map((m, i) => (
+                <button
+                  key={m.symbol}
+                  type="button"
+                  className={`chip ${m === match ? 'is-active' : ''}`}
+                  aria-pressed={m === match}
+                  onClick={() => setChosen(i)}
+                >
+                  {m.symbol}
+                </button>
+              ))}
+            <div className="chord-picker-actions">
+              <button type="button" className="secondary" onClick={() => void strum(frets, tuning)} disabled={notes.length === 0}>
+                <PlayIcon size={14} />
+              Strum
+              </button>
+              <button type="button" onClick={submit} disabled={!name}>
+                {name ? submitLabel(name) : submitLabel('').trim()}
+              </button>
+            </div>
+          </div>
+        </footer>
       </div>
     </dialog>
   )

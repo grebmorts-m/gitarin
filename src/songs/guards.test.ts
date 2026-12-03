@@ -43,7 +43,7 @@ describe('isSong', () => {
     expect(isSong(old)).toBe(false)
     const up = upgradeSong(old)
     expect(isSong(up)).toBe(true)
-    expect((up as S).parts).toEqual([{ id: 'main', name: 'Arrangement', bars: parts[0].bars, events: parts[0].events }])
+    expect((up as S).parts).toEqual([{ id: 'main', name: 'Part 1', bars: parts[0].bars, events: parts[0].events }])
     expect(upgradeSong(s)).toBe(s)
   })
 

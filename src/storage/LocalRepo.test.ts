@@ -18,7 +18,7 @@ describe('LocalRepo', () => {
     storage.setItem('k', JSON.stringify([{ ...rest, bars: 4, events: [] }]))
     const [song] = await new LocalRepo(storage, 'k').list()
     expect(song.title).toBe('Old')
-    expect(song.parts).toEqual([{ id: 'main', name: 'Arrangement', bars: 4, events: [] }])
+    expect(song.parts).toEqual([{ id: 'main', name: 'Part 1', bars: 4, events: [] }])
     expect(parts).toHaveLength(1)
   })
 

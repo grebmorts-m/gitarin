@@ -68,10 +68,23 @@
 }
 
 @media (max-width: 640px) {
+  /* Two rows by design: wordmark and account on top, page tabs below. */
   .topbar {
     flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3) 0;
+  }
+
+  .nav {
+    order: 3;
+    flex-basis: 100%;
+    margin-inline: calc(-1 * var(--space-3));
+  }
+
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
   .content {
     padding: var(--space-4) var(--space-3);
@@ -175,4 +188,31 @@ button.avatar-button {
 .import-actions {
   display: flex;
   gap: var(--space-2);
+}
+
+/* Notched phones in landscape: keep the bar and content clear of the cutout (viewport-fit=cover). */
+@supports (padding: max(0px)) {
+  .topbar {
+    padding-top: max(var(--space-3), env(safe-area-inset-top));
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+  }
+
+  .content {
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+  }
+
+  @media (max-width: 640px) {
+    .topbar {
+      padding-top: max(var(--space-2), env(safe-area-inset-top));
+      padding-left: max(var(--space-3), env(safe-area-inset-left));
+      padding-right: max(var(--space-3), env(safe-area-inset-right));
+    }
+
+    .content {
+      padding-left: max(var(--space-3), env(safe-area-inset-left));
+      padding-right: max(var(--space-3), env(safe-area-inset-right));
+    }
+  }
 }

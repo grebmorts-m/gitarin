@@ -17,6 +17,15 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
   // The latest songs, readable synchronously inside callbacks.
   const songsRef = useRef<Song[]>([])
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  // Songs with a save waiting (debounce) or under way, so the editor can say "Saving…" honestly.
+  const pending = useRef(new Map<string, number>())
+  const [saving, setSaving] = useState(false)
+  const track = useCallback((id: string, delta: number) => {
+    const n = (pending.current.get(id) ?? 0) + delta
+    if (n > 0) pending.current.set(id, n)
+    else pending.current.delete(id)
+    setSaving(pending.current.size > 0)
+  }, [])
   // Bumped by refresh() to load the list again.
   const [loadCount, setLoadCount] = useState(0)
 
@@ -49,23 +58,28 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
 
   const persist = useCallback(
     (id: string) => {
-      timers.current.delete(id)
+      if (timers.current.delete(id)) track(id, -1)
       const song = songsRef.current.find((s) => s.id === id)
       if (!song) return
-      repo.save(song).then(
-        () => setSaveError(null),
-        (e: unknown) => setSaveError(e instanceof Error ? e.message : 'Saving failed'),
-      )
+      track(id, 1)
+      repo
+        .save(song)
+        .then(
+          () => setSaveError(null),
+          (e: unknown) => setSaveError(e instanceof Error ? e.message : 'Saving failed'),
+        )
+        .finally(() => track(id, -1))
     },
-    [repo],
+    [repo, track],
   )
 
   const schedule = useCallback(
     (id: string) => {
-      clearTimeout(timers.current.get(id))
+      if (timers.current.has(id)) clearTimeout(timers.current.get(id))
+      else track(id, 1)
       timers.current.set(id, setTimeout(() => persist(id), SAVE_DELAY_MS))
     },
-    [persist],
+    [persist, track],
   )
 
   // Write pending changes right away when the tab is hidden or closed.
@@ -124,7 +138,7 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
   const remove = useCallback<SongStore['remove']>(
     async (id) => {
       clearTimeout(timers.current.get(id))
-      timers.current.delete(id)
+      if (timers.current.delete(id)) track(id, -1)
       const removed = songsRef.current.find((s) => s.id === id)
       commit(songsRef.current.filter((s) => s.id !== id))
       try {
@@ -135,12 +149,12 @@ export function SongStoreProvider({ repo, children }: { repo: SongRepository; ch
         setSaveError(e instanceof Error ? `Couldn't delete: ${e.message}` : "Couldn't delete the song")
       }
     },
-    [commit, repo],
+    [commit, repo, track],
   )
 
   const value = useMemo(
-    () => ({ status, songs, saveError, create, update, duplicate, remove, refresh }),
-    [status, songs, saveError, create, update, duplicate, remove, refresh],
+    () => ({ status, songs, saving, saveError, create, update, duplicate, remove, refresh }),
+    [status, songs, saving, saveError, create, update, duplicate, remove, refresh],
   )
   return <SongStoreContext.Provider value={value}>{children}</SongStoreContext.Provider>
 }

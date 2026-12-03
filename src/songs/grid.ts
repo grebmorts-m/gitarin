@@ -127,19 +127,48 @@ export function minBarsFor(events: ChordEvent[]): number {
   return Math.max(1, Math.ceil(usedSteps(events) / STEPS_PER_BAR))
 }
 
-/** A new chord fills up to the end of the bar it lands in, or the free space, whichever is shorter. Null if the step is taken. */
+export const STEPS_PER_BEAT = STEPS_PER_BAR / 4
+
+/**
+ * A new chord fills up to the end of the bar it lands in, or the free space, whichever is shorter.
+ * It gets at least one beat when there is room for one. Null if the step is taken.
+ */
 export function defaultLength(events: ChordEvent[], step: number, total: number): number | null {
   const gap = gapAround(events, step, total)
   if (!gap) return null
   const barEnd = (Math.floor(step / STEPS_PER_BAR) + 1) * STEPS_PER_BAR
-  return Math.min(barEnd, gap.to) - step
+  const length = Math.min(barEnd, gap.to) - step
+  return length >= STEPS_PER_BEAT ? length : Math.min(STEPS_PER_BEAT, gap.to - step)
 }
 
-/** "bar 2, beat 3" or "bar 2, beat 3, sixteenth 2", for screen readers. */
+/**
+ * Where a click or drop on `step` should place a chord: the start of its beat, or the
+ * end of the chord before it when that ends inside the beat. Empty steps only; taken steps return `step`.
+ */
+export function snapToBeat(events: ChordEvent[], step: number, total: number): number {
+  const gap = gapAround(events, step, total)
+  if (!gap) return step
+  return Math.max(step - (step % STEPS_PER_BEAT), gap.from)
+}
+
+/** "bar 2, beat 3", "bar 2, beat 3 and" (the off-beat), or "bar 2, beat 3, sixteenth 2", as a musician counts. */
 export function describePosition(step: number): string {
   const bar = Math.floor(step / STEPS_PER_BAR) + 1
   const inBar = step % STEPS_PER_BAR
   const beat = Math.floor(inBar / 4) + 1
   const sixteenth = (inBar % 4) + 1
-  return sixteenth === 1 ? `bar ${bar}, beat ${beat}` : `bar ${bar}, beat ${beat}, sixteenth ${sixteenth}`
+  if (sixteenth === 1) return `bar ${bar}, beat ${beat}`
+  if (sixteenth === 3) return `bar ${bar}, beat ${beat} and`
+  return `bar ${bar}, beat ${beat}, sixteenth ${sixteenth}`
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** "1 bar", "2 beats", "1 bar and 1 beat", "1 beat and 2 sixteenths", for screen readers and hints. */
+export function describeLength(steps: number): string {
+  const bars = Math.floor(steps / STEPS_PER_BAR)
+  const beats = Math.floor((steps % STEPS_PER_BAR) / STEPS_PER_BEAT)
+  const sixteenths = steps % STEPS_PER_BEAT
+  const parts = [bars && plural(bars, 'bar'), beats && plural(beats, 'beat'), sixteenths && plural(sixteenths, 'sixteenth')].filter(Boolean)
+  return parts.length ? parts.join(' and ') : '0 sixteenths'
 }
