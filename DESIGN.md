@@ -30,6 +30,12 @@ colors:
   chord-wine: "#86495a"
   chord-fern: "#55703f"
   chord-violet: "#5e5390"
+  dialog-scrim: "rgb(0 0 0 / 0.6)"
+  badge-ink: "rgb(0 0 0 / 0.3)"
+  inner-edge: "rgb(255 255 255 / 0.12)"
+  continued-edge: "rgb(255 255 255 / 0.35)"
+  grip-tick: "rgb(255 255 255 / 0.45)"
+  raised-hover: "rgb(255 255 255 / 0.06)"
 typography:
   display:
     fontFamily: "Raleway, system-ui, sans-serif"
@@ -51,6 +57,11 @@ typography:
     fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1.2
+  readout:
+    fontFamily: "Raleway, system-ui, sans-serif"
+    fontSize: "2.5rem"
+    fontWeight: 700
+    lineHeight: 1.05
   body:
     fontFamily: "Merriweather, Georgia, serif"
     fontSize: "1rem"
@@ -192,6 +203,15 @@ A warm, desaturated night palette: plum darks, mint-white text, and two muted gr
 - **Rose Error** (#e39aa2): Error message text.
 - **Muted Rose** (#c97c7c): The muted-string "×" and invalid drop targets on the grid.
 
+### Overlays & Tints
+Translucent values layered over the plum surfaces. They are the only alphas in the system:
+- **Dialog Scrim** (`rgb(0 0 0 / 0.6)`): behind modal dialogs (chord picker, delete prompts).
+- **Badge Ink** (`rgb(0 0 0 / 0.3)`): the fill under small badges on colored chips and blocks (number keys, strum badge).
+- **Inner Edge** (`rgb(255 255 255 / 0.12)`): the 1px inset edge on chord blocks and palette chips.
+- **Continued Edge** (`rgb(255 255 255 / 0.35)`): the 2px dashed edge of a chord that carries over from the row above.
+- **Grip Tick** (`rgb(255 255 255 / 0.45)`): resize ticks on chord blocks (solid Mint Chalk on a touch-selected block).
+- **Raised Hover** (`rgb(255 255 255 / 0.06)`): hover and focus fill for items that already sit on Plum Raised (menu items), where a Plum Raised hover would vanish.
+
 ### Instrument Materials
 - **Bone Nut** (#d8d0c4): The 6px nut between the open-string column and fret 1.
 - **Fretwood** (#2b2026) / **Fretwood Hover** (#34282f): Fret cell surface.
@@ -218,9 +238,10 @@ Eight dusky mid-tones assigned in order to the chords in a song's palette: Fores
 
 ### Hierarchy
 - **Display** (Raleway 700, 3rem, 1.2): The detected chord name in the analyzer result. One per screen at most.
-- **Headline** (Raleway 700, 2rem, 1.2): Page titles (h1).
+- **Headline** (Raleway 700, 2rem, 1.2): Page titles (h1). The song title in the editor is an editable Headline at weight 800.
 - **Title** (Raleway 700, 1.25rem, 1.2): Section heads (h2), song titles on cards, part names, and the transport's chord and position readouts.
-- **Title Large** (Raleway 700, 1.5rem, 1.2): The song title on phones, where Headline would wrap; the account avatar.
+- **Title Large** (Raleway 700, 1.5rem, 1.2): The song title on phones, where Headline would wrap; the account avatar; the Now/Next chord names on phones.
+- **Readout** (Raleway 700, 2.5rem, 1.05): The Now/Next chord names while playing on wide screens, read from a music stand's distance.
 - **Body** (Merriweather 400, 1rem, 1.6): Running text.
 - **Body Small** (Merriweather 400, 0.85–0.9rem, 1.6): Hints, notes, metadata, banners. This is the most common size in the app.
 - **Label** (Raleway 600, 0.85–0.95rem): Buttons, selects, field labels, nav links, fact terms.
@@ -239,7 +260,9 @@ The app shell is a full-width top bar over a centered content column (max 1200px
 - **Analyzer:** a two-column grid (1fr : 2fr, left column at least 260px) that collapses to one column under 860px.
 - **Fretboard:** a fixed grid (28px label + 44px open column + 15 × at least 42px frets, 38px rows). It scrolls horizontally instead of shrinking below that.
 - **Song grid:** each bar row is a 64px track that stretches to full width. One bar is 16 cells, drawn with layered gradients.
-- **Transport bar:** sticky at the bottom (16px inset), wraps onto two lines on wide screens, and stays a single row under 640px with secondary readouts hidden.
+- **Transport bar:** sticky at the bottom (16px inset). One row of controls at every width; while playing or paused a Now/Next row grows above it. Under 640px the part name drops out and the row swaps controls by state (Undo/Redo when stopped, Stop and position while playing).
+- **Chords strip:** sticky at the top of the editor on wide screens (≥900px) and on phones, so a picked-up chord never scrolls away.
+- **Selected chord options:** take the place of the part's footer line (nothing above them moves) and stick above the transport; on phones a single row.
 
 Breakpoints: 640px (phones) and 860px (analyzer stacking).
 
@@ -300,13 +323,15 @@ Top bar in Plum Surface with a bottom border. On the left is the Brand wordmark,
 A drawn instrument. Each row has a string label, an open/mute toggle column ending in a 6px Bone Nut, then 15 Fretwood cells divided by 2px Fret Wire. The string is a gradient line through each cell, thicker on the bass strings. A pressed fret is a 28px sage dot with a Sage Ink number and a sage halo, and hovering an empty cell shows a faint sage ghost dot. A muted string shows a Muted Rose "×", and an open string shows its note name in sage. Fret numbers sit below the board, with small Deep Teal inlay dots at frets 3, 5, 7, 9 and 15 and a double dot at 12.
 
 ### Song Grid & Chord Blocks (signature)
-A ruled track on Grid Floor with three weights of line: bar (2px #8d7f8c), beat (1px #5a4c59) and sixteenth (1px #362a35). Chord blocks are 6px-rounded slabs in a chord-palette color, with a faint inner 1px white edge, the chord name in Raleway and a small pill-shaped strum badge. Resize handles are 2px white ticks at each end. The selected block gets a 2px Mint Chalk ring and the Lifted shadow, and a block being moved drops to 35% opacity. While dragging, a dashed sage outline shows where the block will land, turning Muted Rose where it can't. The play cursor is a 2px Mint Chalk line with the sage glow.
+A ruled track on Grid Floor with three weights of line: bar (2px #8d7f8c), beat (1px #5a4c59) and sixteenth (1px #362a35). Chord blocks are 6px-rounded slabs in a chord-palette color, with a faint inner 1px white edge, the chord name in Raleway and a small pill-shaped strum badge. Resize handles are 2px Grip Tick lines at each end; on touch, the selected block's grips are 4px Mint Chalk pills that show however short the chord is. The selected block gets a 2px Mint Chalk ring and the Lifted shadow, and a block being moved drops to 35% opacity. While dragging, a dashed sage outline shows where the block will land, turning Muted Rose where it can't. The play cursor is a 2px Mint Chalk line with the sage glow.
 
 ### Transport Bar (signature)
-A floating, sticky control strip at the bottom: translucent Plum Surface with a blur, a 12px radius and the Floating shadow. It has a 48px round sage Play button, a 40px round Stop button, the part name, and a tabular Raleway position readout. The Loop and Metronome toggles sit on the right as outlined buttons that fill with Deep Teal when on.
+A floating, sticky control strip at the bottom: translucent Plum Surface with a blur, a 12px radius and the Floating shadow. It has a 48px round Play button (Deep Teal at rest, sage only while playing, per the Lamp Rule), a 40px round Stop button, the part name, a tabular Raleway position readout, outlined Undo/Redo icon buttons (after each edit a small Plum Raised tag above Undo names what it would undo, then fades), and the Loop, Metronome and Count-in toggles: outlined buttons that fill with Deep Teal when on. Touch sizes are 44px.
 
-### Palette Chord Card
-A 112px Plum Raised card with a 4px top stripe in the chord's color, the chord name in Raleway, a micro count of how many times it is used, and small round tool buttons. An armed card (ready to place) gets a 2px Mint Chalk ring.
+**Now/Next row** (while playing or paused): the chord held now (diagram plus name in sage: it's sounding) and the next chord (diagram plus name dimmed to 50%, its "Next in N beats" label at full Mist Gray), coming up to full strength in its last beat ("Next beat"). Diagrams are 40px on phones and 80px from 900px, names Title Large (1.5rem) on phones and 2.5rem wide. During the count-in the Now slot shows the count (Raleway 800) and four beat dots, the first slightly larger for the accented click, filling sage as they sound; the Next slot shows the first chord.
+
+### Chords Strip
+Palette chips in a row: Plum-edged pills in the chord's color with the name in Raleway and, on keyboard devices, a Badge Ink number key. A picked-up chip gets a 2px Mint Chalk ring. To the right, "+ Find a chord" (to the analyzer) and the help button; then the detail for the chip in focus, the selected chord or the picked-up one: its diagram, name, use count and Play / Edit. A picked-up chord's detail says what to do next ("Now click a beat", "Now tap a beat") in sage. Removing a chord from the whole song lives in its Edit dialog, never in the strip.
 
 ## Do's and Don'ts
 

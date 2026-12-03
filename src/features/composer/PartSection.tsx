@@ -11,6 +11,8 @@ interface Props {
   count: number
   /** The part the transport plays. */
   active: boolean
+  /** False when the part has nothing to play (no chords, metronome off). */
+  canPlay: boolean
   playing: boolean
   canAdd: boolean
   /** Minimized: only the header shows, to save space. */
@@ -29,7 +31,7 @@ interface Props {
 }
 
 /** One arrangement part: an editable name, its length, part tools and its grid. */
-export function PartSection({ part, index, count, active, playing, canAdd, collapsed, onToggleCollapsed, onRename, onBars, onPlay, onMove, onDuplicate, onRemove, children, footer }: Props) {
+export function PartSection({ part, index, count, active, canPlay, playing, canAdd, collapsed, onToggleCollapsed, onRename, onBars, onPlay, onMove, onDuplicate, onRemove, children, footer }: Props) {
   const minBars = minBarsFor(part.events)
   // Matches the CSS breakpoint that hides the bar stepper.
   const compact = useMediaQuery('(max-width: 640px)')
@@ -44,7 +46,7 @@ export function PartSection({ part, index, count, active, playing, canAdd, colla
           onClick={onToggleCollapsed}
           aria-expanded={!collapsed}
           aria-label={collapsed ? `Expand ${label}` : `Collapse ${label}`}
-          title={collapsed ? 'Expand' : 'Minimize'}
+          title={collapsed ? 'Expand' : 'Collapse'}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 9l6 6 6-6" />
@@ -54,8 +56,9 @@ export function PartSection({ part, index, count, active, playing, canAdd, colla
           type="button"
           className={`part-play ${playing ? 'is-playing' : ''}`}
           onClick={onPlay}
+          disabled={!canPlay && !playing}
           aria-label={playing ? `Pause ${label}` : `Play ${label}`}
-          title={playing ? 'Pause' : 'Play this part'}
+          title={playing ? 'Pause' : canPlay ? 'Play this part' : 'Add a chord, or turn on the metronome, to play'}
         >
           {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
         </button>
@@ -69,6 +72,12 @@ export function PartSection({ part, index, count, active, playing, canAdd, colla
           onChange={(e) => onRename(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
+        {/* With several takes, say which one the transport's Play (and Space) will play. */}
+        {active && count > 1 && (
+          <span className="part-current unit" title="Play in the bar at the bottom, and Space, play this part">
+            Current
+          </span>
+        )}
 
         <div className="toolbar-field part-bars" role="group" aria-label={`Bars in ${label}`}>
           <button

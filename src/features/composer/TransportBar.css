@@ -100,18 +100,121 @@
   font-variant-numeric: tabular-nums;
 }
 
-.hud-next {
-  opacity: 0.55;
+.hud-pips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* One dot per count-in click; the first is the accented one. */
+.hud-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--text-muted);
+}
+
+.hud-pip.is-accent {
+  width: 10px;
+  height: 10px;
+  margin-top: -1px;
+}
+
+.hud-pip.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* The next chord waits dimmed (shape and name; its label stays readable) and comes up in its last beat. */
+.hud-next svg,
+.hud-next .hud-name {
+  opacity: 0.5;
   transition: opacity 160ms ease-out;
 }
 
-.hud-next.is-soon {
+.hud-next.is-soon svg,
+.hud-next.is-soon .hud-name {
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-next {
+  .hud-next svg,
+  .hud-next .hud-name {
     transition: none;
+  }
+}
+
+/* Wide screens: big enough to read from a music stand's distance, using the bar's width. */
+@media (min-width: 900px) {
+  .transport-hud {
+    gap: var(--space-5);
+    padding: var(--space-2) var(--space-2) var(--space-3);
+  }
+
+  .hud-slot {
+    gap: var(--space-3);
+  }
+
+  .hud-slot svg {
+    width: 80px;
+    height: auto;
+  }
+
+  .hud-name {
+    font-size: 2.5rem;
+    line-height: 1.05;
+  }
+
+  .hud-label {
+    font-size: 0.85rem;
+  }
+
+  .hud-count {
+    font-size: 3rem;
+  }
+}
+
+/* What Undo would undo, said briefly after each edit (the tooltip never shows on touch). */
+.transport-history {
+  position: relative;
+}
+
+.undo-flash {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+  /* Lifted: it floats above the bar for a moment. */
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+  animation: undo-flash 2400ms ease-out both;
+}
+
+@keyframes undo-flash {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-flash {
+    animation: none;
   }
 }
 
@@ -143,23 +246,18 @@
   white-space: nowrap;
 }
 
-.transport-bpm {
-  flex: none;
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
 .transport-history {
   display: flex;
   gap: var(--space-1);
   margin-left: auto;
 }
 
+/* Outlined like the toggles beside them, so they read as the controls they are. */
 button.transport-undo {
   width: 40px;
   height: 40px;
   padding: 0;
-  border-color: transparent;
+  border-color: var(--border);
   background: transparent;
 }
 
@@ -190,13 +288,6 @@ button.toggle:hover {
 button.toggle.is-on {
   background: var(--accent-2);
   border-color: var(--accent-2);
-}
-
-/* Medium widths: tempo goes first (it's in the header too). */
-@media (max-width: 900px) {
-  .transport-bpm {
-    display: none;
-  }
 }
 
 /* Phones: compact row in the thumb zone. */

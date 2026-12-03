@@ -11,7 +11,17 @@ export function describeChange(before: Song, after: Song): string {
   if (before.title !== after.title) return 'rename song'
   if (before.bpm !== after.bpm) return 'change tempo'
   if (JSON.stringify(before.tuning) !== JSON.stringify(after.tuning)) return 'change tuning'
-  if (after.parts.length > before.parts.length) return 'add part'
+  if (after.parts.length > before.parts.length) {
+    // A copy sits right after its source, with the same bars and chords.
+    const i = after.parts.findIndex((p) => !before.parts.some((b) => b.id === p.id))
+    const src = before.parts[i - 1]
+    const copy = after.parts[i]
+    const same = (a: ChordEvent, b: ChordEvent) => a.chordId === b.chordId && a.start === b.start && a.length === b.length && a.strum === b.strum
+    if (src && copy && src.bars === copy.bars && src.events.length > 0 && src.events.length === copy.events.length && src.events.every((e, k) => same(e, copy.events[k]))) {
+      return `duplicate ${src.name.trim() || `part ${i}`}`
+    }
+    return 'add part'
+  }
   if (after.parts.length < before.parts.length) return 'delete part'
   if (after.parts.some((p, i) => p.id !== before.parts[i].id)) return 'move part'
 
@@ -44,7 +54,7 @@ export function describeChange(before: Song, after: Song): string {
     if (added.length === 0 && gone.length === 0 && pairs.length === 1) {
       const [a, b] = pairs[0]
       const chord = nameIn(before, a.chordId)
-      if (a.chordId !== b.chordId) return `swap ${chord} for ${nameIn(after, b.chordId)}`
+      if (a.chordId !== b.chordId) return `replace ${chord} with ${nameIn(after, b.chordId)}`
       if (a.start !== b.start) return `move ${chord}`
       if (a.length !== b.length) return `resize ${chord}`
       if (a.strum !== b.strum) return `change strum of ${chord}`

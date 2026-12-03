@@ -99,11 +99,6 @@ html:has(.editor) {
   gap: var(--space-3);
 }
 
-.armed-hint {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
 .grid-help {
   display: grid;
   grid-template-columns: max-content minmax(0, 60ch);
@@ -154,16 +149,6 @@ html:has(.editor) {
   }
 }
 
-.armed-hint {
-  color: var(--accent);
-}
-
-/* Phones: the sticky chords strip carries the picked-up chord's hint, so it never scrolls away. */
-@media (max-width: 640px) {
-  .armed-hint {
-    display: none;
-  }
-}
 
 button.info-button {
   display: flex;
@@ -357,6 +342,37 @@ button.part-collapse:hover {
   margin-left: auto;
 }
 
+/* Touch has no Esc: Done lets go of the chord. Mouse and keyboard click away or press Esc. */
+button.selected-done {
+  display: none;
+  color: var(--text);
+}
+
+@media (pointer: coarse) {
+  button.selected-done {
+    display: inline-flex;
+  }
+}
+
+/* The strum dropdown stands in for the chips on phones only. */
+.strum-select {
+  display: none;
+}
+
+.strum-select select {
+  font-size: 0.9rem;
+}
+
+/* Which take the transport plays, when there's more than one. */
+.part-current {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
 button.link-button.is-danger {
   color: #e39aa2;
 }
@@ -389,7 +405,7 @@ button.link-button.is-danger {
     padding-inline: var(--space-2);
   }
 
-  /* A compact options band: strum chips in one sideways row, actions beside the name, no hint sentence. */
+  /* A compact options band on one line: name, strum dropdown, actions. The how-to line shows until first used. */
   .part-foot:has(.selected-panel) {
     margin-inline: calc(-1 * var(--space-2));
     padding: var(--space-2);
@@ -400,16 +416,42 @@ button.link-button.is-danger {
   }
 
   .selected-panel .selected-hint,
-  .selected-panel .selected-label {
+  .selected-panel .selected-label,
+  .selected-panel .strum-choices,
+  .hide-phone {
     display: none;
   }
 
-  .selected-panel .strum-choices {
-    order: 3;
-    flex: 1 1 100%;
+  .selected-panel.is-learning .selected-hint {
+    display: block;
+  }
+
+  /* Name, dropdown and actions share one line; the dropdown gives way first. */
+  .selected-panel {
     flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+  }
+
+  .selected-panel.is-learning {
+    flex-wrap: wrap;
+  }
+
+  .strum-select {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .strum-select select {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 8px;
+    text-overflow: ellipsis;
+  }
+
+  .selected-panel .selected-actions {
+    flex: none;
+    gap: 0;
+    margin-left: auto;
   }
 
   /* One line: collapse, play, name, more. Bar count moves into the ⋯ menu so the name gets the room. */
@@ -500,8 +542,10 @@ button.link-button.is-danger {
   }
 
   .selected-actions .link-button {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
 }
 

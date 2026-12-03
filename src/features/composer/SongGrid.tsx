@@ -72,13 +72,19 @@ interface Props {
   onPlaceChord: (index: number, step: number) => void
   /** Something a screen reader should hear (cursor moves, blocked edits). */
   onAnnounce: (message: string) => void
+  /** An edit was refused (blocked, at the edge): the reason, to show on screen. */
+  onRefuse?: (message: string) => void
+  /** A number key on a focused chord: swap it for palette chord `index`. */
+  onReplaceWith?: (event: ChordEvent, index: number) => void
+  /** A chord was moved or resized by touch (the touch hint has done its job). */
+  onTouchEdit?: () => void
   ref?: Ref<GridApi>
 }
 
 type Drag =
   /** `pending`: a touch that may still turn into a page scroll, so the chord isn't selected yet. */
-  | { kind: 'move'; id: string; grab: number; x: number; y: number; moved: boolean; pending: boolean }
-  | { kind: 'start' | 'end'; id: string }
+  | { kind: 'move'; id: string; grab: number; x: number; y: number; moved: boolean; pending: boolean; touch: boolean; wasSelected: boolean }
+  | { kind: 'start' | 'end'; id: string; touch: boolean }
 
 type PendingFocus = { kind: 'block'; id: string } | { kind: 'grid' }
 
@@ -99,6 +105,9 @@ export function SongGrid({
   onEmptyKey,
   onPlaceChord,
   onAnnounce,
+  onRefuse,
+  onReplaceWith,
+  onTouchEdit,
   ref,
 }: Props) {
   // Empty beat under the mouse while a chord is picked up, for the placement preview.
@@ -118,6 +127,7 @@ export function SongGrid({
   const hintId = useId()
   // The browser fires a click on the track when a drag ends over empty space; ignore that one.
   const suppressClick = useRef(false)
+  const lastPointer = useRef('mouse')
   const draftRef = useRef<ChordEvent[] | null>(null)
   const moveGhostRef = useRef<Ghost | null>(null)
   const showDraft = (d: ChordEvent[] | null) => {
@@ -292,14 +302,22 @@ export function SongGrid({
           onSelect(d.id)
           wrapRef.current?.querySelector<HTMLElement>(`[data-event-id="${d.id}"][data-head="true"]`)?.focus({ preventScroll: true })
         }
+        // Touch has no Esc: a second tap on the selected chord lets go of it.
+        if (commit && !d.moved && !d.pending && d.touch && d.wasSelected) onSelect(null)
         if (commit && d.moved && g?.valid) {
           const next = moveEvent(song.events, d.id, g.start, total)
-          if (next) onEventsChange(next)
+          if (next) {
+            onEventsChange(next)
+            if (d.touch) onTouchEdit?.()
+          }
         }
       } else {
         const dr = draftRef.current
         showDraft(null)
-        if (commit && dr && dr !== song.events) onEventsChange(dr)
+        if (commit && dr && dr !== song.events) {
+          onEventsChange(dr)
+          if (d.touch) onTouchEdit?.()
+        }
       }
     }
     const onUp = () => finish(true)
@@ -318,6 +336,7 @@ export function SongGrid({
   })
 
   const startDrag = (e: ReactPointerEvent, ev: ChordEvent, kind: Drag['kind']) => {
+    lastPointer.current = e.pointerType
     if (e.button !== 0 || drag.current) return
     e.stopPropagation()
     // On touch an unselected chord may be the start of a page scroll: wait for a tap or a drag before selecting.
@@ -332,10 +351,17 @@ export function SongGrid({
     setCaret(ev.start)
     if (kind === 'move') {
       const step = stepAt(e.clientX, e.clientY, true) ?? ev.start
-      drag.current = { kind, id: ev.id, grab: step - ev.start, x: e.clientX, y: e.clientY, moved: false, pending }
+      drag.current = { kind, id: ev.id, grab: step - ev.start, x: e.clientX, y: e.clientY, moved: false, pending, touch: e.pointerType === 'touch', wasSelected: ev.id === selectedId }
     } else {
-      drag.current = { kind, id: ev.id }
+      drag.current = { kind, id: ev.id, touch: e.pointerType === 'touch' }
     }
+  }
+
+  /** Says why an edit didn't happen: to screen readers, and on screen when the editor shows it. */
+  const refuse = (text: string) => {
+    // The on-screen message is a status region too, so it's read out once either way.
+    if (onRefuse) onRefuse(text)
+    else onAnnounce(text)
   }
 
   /** Why `ev` can't move to start at `to`, or grow/shrink in direction `dir`, in words. */
@@ -366,7 +392,7 @@ export function SongGrid({
         const next = resizeStart(song.events, ev.id, ev.start + horizontal * unit, total)
         if (next === song.events) {
           setRefused(ev.id)
-          onAnnounce(refusal(ev, horizontal, 'earlier'))
+          refuse(refusal(ev, horizontal, 'earlier'))
           return
         }
         const moved = next.find((x) => x.id === ev.id)!
@@ -378,7 +404,7 @@ export function SongGrid({
         const next = resizeEnd(song.events, ev.id, ev.start + ev.length + horizontal * unit, total)
         if (next === song.events) {
           setRefused(ev.id)
-          onAnnounce(refusal(ev, horizontal, 'longer'))
+          refuse(refusal(ev, horizontal, 'longer'))
           return
         }
         onEventsChange(next)
@@ -390,7 +416,7 @@ export function SongGrid({
       const next = moveEvent(song.events, ev.id, ev.start + dir * by, total)
       if (!next) {
         setRefused(ev.id)
-        onAnnounce(refusal(ev, dir, 'move', ev.start + dir * by))
+        refuse(refusal(ev, dir, 'move', ev.start + dir * by))
         return
       }
       pendingFocus.current = { kind: 'block', id: ev.id }
@@ -403,6 +429,8 @@ export function SongGrid({
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault()
       e.stopPropagation()
+      // A held key would run through the part chord by chord: one press, one chord.
+      if (e.repeat) return
       // Focus goes to the next chord, else the previous one, else the cursor where the chord was.
       const sorted = sortEvents(song.events)
       const i = sorted.findIndex((x) => x.id === ev.id)
@@ -416,6 +444,10 @@ export function SongGrid({
       }
       setCaret(ev.start)
       onRemoveEvent(ev)
+    } else if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && onReplaceWith) {
+      e.preventDefault()
+      e.stopPropagation()
+      onReplaceWith(ev, Number(e.key) - 1)
     } else if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
@@ -578,7 +610,8 @@ export function SongGrid({
                       aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Delete Enter Escape"
                       onPointerDown={(e) => startDrag(e, ev, 'move')}
                       onKeyDown={(e) => onBlockKey(e, ev)}
-                      onDoubleClick={() => onChangeChord?.(ev)}
+                      // Mouse only: on touch, two taps on a chord select and then let go of it.
+                      onDoubleClick={() => lastPointer.current !== 'touch' && onChangeChord?.(ev)}
                       onFocus={() => onSelect(ev.id)}
                     >
                       {isHead && <span className="block-handle block-handle-start" onPointerDown={(e) => startDrag(e, ev, 'start')} aria-hidden="true" />}

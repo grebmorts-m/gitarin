@@ -108,8 +108,15 @@
 
 .chord-picker-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin-left: auto;
+}
+
+/* Set apart from Strum and Save: it removes the chord from every part. */
+button.chord-picker-remove {
+  margin-right: var(--space-3);
 }
 
 /* The finder is a panel on the analyzer page; inside the dialog it's flat. */

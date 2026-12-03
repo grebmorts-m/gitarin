@@ -28,7 +28,14 @@ interface Props {
   onClose: () => void
   /** Chords already in the song, offered as one-click picks (adding only). */
   songChords?: readonly ChordShape[]
+  /** A song chord to leave out of the picks (the one being changed); the rest keep their song colours. */
+  excludeChordId?: string
+  /** Verb for a song-chord pick, in its tooltip: "Add D", "Use D". */
+  pickVerb?: string
   onPickExisting?: (chordId: string) => void
+  /** Editing a song chord: take it out of the song altogether (a rare, song-wide action, so it lives here). */
+  onRemove?: () => void
+  removeLabel?: string
 }
 
 /** Detected chord → finder pickers, when it maps onto them. */
@@ -38,7 +45,22 @@ function finderFor(frets: Frets, tuning: Tuning): FinderChord | null {
 }
 
 /** Modal fretboard + chord finder for adding a chord to the grid or editing one. */
-export function ChordPickerDialog({ tuning, title, subtitle, note, initial, submitLabel, onSubmit, onClose, songChords = [], onPickExisting }: Props) {
+export function ChordPickerDialog({
+  tuning,
+  title,
+  subtitle,
+  note,
+  initial,
+  submitLabel,
+  onSubmit,
+  onClose,
+  songChords = [],
+  excludeChordId,
+  pickVerb = 'Add',
+  onPickExisting,
+  onRemove,
+  removeLabel = 'Remove from song',
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [start] = useState<Frets>(() => initial?.frets ?? MUTED)
   const [frets, setFrets] = useState<Frets>(start)
@@ -51,6 +73,7 @@ export function ChordPickerDialog({ tuning, title, subtitle, note, initial, subm
     if (d && !d.open) d.showModal()
   }, [])
 
+  const picks = songChords.filter((c) => c.id !== excludeChordId).length
   const matches = useMemo(() => detectChords(frets, tuning), [frets, tuning])
   const notes = useMemo(() => soundedNotes(frets, tuning), [frets, tuning])
   const match = matches[Math.min(chosen, matches.length - 1)]
@@ -93,31 +116,33 @@ export function ChordPickerDialog({ tuning, title, subtitle, note, initial, subm
           </button>
         </header>
         <div className="chord-picker-scroll">
-          {onPickExisting && songChords.length > 0 && (
+          {onPickExisting && picks > 0 && (
             <section className="chord-picker-existing" aria-labelledby="chord-picker-existing-title">
               <h3 id="chord-picker-existing-title">Chords in this song</h3>
               <ul>
-                {songChords.map((c, i) => (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      className="existing-chord"
-                      style={{ '--chord-color': chordColor(i) } as CSSProperties}
-                      title={`Add ${c.name}`}
-                      onClick={() => onPickExisting(c.id)}
-                    >
-                      <span className="chord-name">{c.name}</span>
-                      <ChordDiagram frets={c.frets} width={56} />
-                    </button>
-                  </li>
-                ))}
+                {songChords.map((c, i) =>
+                  c.id === excludeChordId ? null : (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        className="existing-chord"
+                        style={{ '--chord-color': chordColor(i) } as CSSProperties}
+                        title={`${pickVerb} ${c.name}`}
+                        onClick={() => onPickExisting(c.id)}
+                      >
+                        <span className="chord-name">{c.name}</span>
+                        <ChordDiagram frets={c.frets} width={56} />
+                      </button>
+                    </li>
+                  ),
+                )}
               </ul>
             </section>
           )}
 
           <p className="muted chord-picker-hint">
             {note && <>{note} </>}
-            {onPickExisting && songChords.length > 0 ? 'Or make a new one: pick' : 'Pick'} the frets you’re holding, or a shape below.
+            {onPickExisting && picks > 0 ? 'Or make a new one: pick' : 'Pick'} the frets you’re holding, or a shape below.
           </p>
 
           <Fretboard frets={frets} tuning={tuning} onChange={changeFrets} />
@@ -129,20 +154,19 @@ export function ChordPickerDialog({ tuning, title, subtitle, note, initial, subm
             {name ? <span className="chord-name chord-picker-name">{name}</span> : <span className="muted chord-picker-empty">Tap the frets you’re holding</span>}
             {matches.length > 1 &&
               matches.map((m, i) => (
-                <button
-                  key={m.symbol}
-                  type="button"
-                  className={`chip ${m === match ? 'is-active' : ''}`}
-                  aria-pressed={m === match}
-                  onClick={() => setChosen(i)}
-                >
+                <button key={m.symbol} type="button" className={`chip ${m === match ? 'is-active' : ''}`} aria-pressed={m === match} onClick={() => setChosen(i)}>
                   {m.symbol}
                 </button>
               ))}
             <div className="chord-picker-actions">
+              {onRemove && (
+                <button type="button" className="link-button is-danger chord-picker-remove" onClick={onRemove}>
+                  {removeLabel}
+                </button>
+              )}
               <button type="button" className="secondary" onClick={() => void strum(frets, tuning)} disabled={notes.length === 0}>
                 <PlayIcon size={14} />
-              Strum
+                Strum
               </button>
               <button type="button" onClick={submit} disabled={!name}>
                 {name ? submitLabel(name) : submitLabel('').trim()}

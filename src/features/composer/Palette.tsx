@@ -18,7 +18,6 @@ interface Props {
   onChordPointerDown: (e: ReactPointerEvent, chordId: string) => void
   onArm: (chordId: string | null) => void
   onEdit: (chordId: string) => void
-  onRemove: (chordId: string) => void
   /** Extra controls at the end of the strip (help). */
   extra?: ReactNode
 }
@@ -27,7 +26,7 @@ interface Props {
  * The song's chords as a compact strip above the parts. Chips are drag sources and number-key
  * targets; the chord in focus (or armed, or under the pointer) shows its shape and tools in one slot.
  */
-export function Palette({ song, armedId, selectedChordId = null, onChordPointerDown, onArm, onEdit, onRemove, extra }: Props) {
+export function Palette({ song, armedId, selectedChordId = null, onChordPointerDown, onArm, onEdit, extra }: Props) {
   // One tab stop for the strip: arrows move between chords.
   const [current, setCurrent] = useState(0)
   const [hovered, setHovered] = useState<string | null>(null)
@@ -58,7 +57,7 @@ export function Palette({ song, armedId, selectedChordId = null, onChordPointerD
 
         {song.palette.length === 0 ? (
           <p className="muted palette-empty">
-            No chords yet. Click a beat in a part to find one, or{' '}
+            No chords yet. Pick a beat in a part to find one, or{' '}
             <Link to="/analyzer" onClick={() => prepareAnalyzerFor(song)}>
               use the analyzer
             </Link>
@@ -112,12 +111,16 @@ export function Palette({ song, armedId, selectedChordId = null, onChordPointerD
                 )
               })}
             </ul>
-            <Link to="/analyzer" className="palette-add" onClick={() => prepareAnalyzerFor(song)}>
-              + Analyzer
-            </Link>
           </div>
         )}
-        <div className="palette-extra">{extra}</div>
+        <div className="palette-extra">
+          {song.palette.length > 0 && (
+            <Link to="/analyzer" className="palette-add" aria-label="Find a chord in the analyzer" onClick={() => prepareAnalyzerFor(song)}>
+              + Find a chord
+            </Link>
+          )}
+          {extra}
+        </div>
       </div>
 
       {shown && (
@@ -126,23 +129,19 @@ export function Palette({ song, armedId, selectedChordId = null, onChordPointerD
           <div className="palette-detail-text">
             <span className="chord-name palette-detail-name">{shown.name}</span>
             <span className="palette-uses muted">{shownCount === 0 ? 'Not placed yet' : shownCount === 1 ? 'Placed once' : `Placed ${shownCount} times`}</span>
-            {shown.id === armedId && <span className="palette-armed-note">Now tap a beat</span>}
+            {shown.id === armedId && (
+              <span className="palette-armed-note">
+                <span className="hint-keys">Now click a beat · Esc stops</span>
+                <span className="hint-touch">Now tap a beat</span>
+              </span>
+            )}
           </div>
           <div className="palette-tools">
             <button type="button" className="secondary tool-button" onClick={() => void strum(shown.frets, song.tuning)}>
               Play
             </button>
-            <button type="button" className="secondary tool-button" title={shownCount ? `Changes all ${shownCount} placements` : undefined} onClick={() => onEdit(shown.id)}>
+            <button type="button" className="secondary tool-button" title={shownCount ? `Change its shape everywhere it's placed (${shownCount}), or remove it from the song` : 'Change its shape, or remove it from the song'} onClick={() => onEdit(shown.id)}>
               Edit
-            </button>
-            <button
-              type="button"
-              className="secondary tool-button is-danger"
-              aria-label={shownCount ? `Remove ${shown.name} from the song, with its ${shownCount} placements` : `Remove ${shown.name} from the song`}
-              title={shownCount ? 'Also removes it from every part; you can undo' : undefined}
-              onClick={() => onRemove(shown.id)}
-            >
-              {shownCount ? `Remove all ${shownCount}` : 'Remove'}
             </button>
           </div>
         </div>

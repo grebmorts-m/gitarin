@@ -232,7 +232,7 @@
   bottom: 30%;
   left: 4px;
   width: 2px;
-  border-radius: 1px;
+  border-radius: 999px;
   background: rgb(255 255 255 / 0.45);
 }
 
@@ -357,8 +357,12 @@ body.is-grid-dragging * {
     opacity: 0.5;
   }
 
-  .grid-block.is-selected {
-    padding-inline: 26px;
+  /*
+   * Room for the grips goes on the name, not the block: block padding would shrink the size the
+   * short-chord rules measure, and hide the grips on exactly the chords that most need resizing.
+   */
+  .grid-block.is-selected .block-name {
+    margin-inline: 16px;
   }
 
   .grid-block.is-selected .block-handle {
@@ -375,13 +379,16 @@ body.is-grid-dragging * {
     left: 50%;
     width: 4px;
     margin-left: -2px;
-    border-radius: 2px;
+    border-radius: 999px;
     background: var(--text);
+    /* The selected chord's grips always show, however short it is. */
+    opacity: 1;
   }
 
+  /* A larger seek target, kept inside the number's own strip so a tap between rows doesn't start playback. */
   .bar-number::after {
     content: '';
     position: absolute;
-    inset: -12px -10px -4px;
+    inset: -6px -10px 0;
   }
 }

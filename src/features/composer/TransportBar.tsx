@@ -24,7 +24,6 @@ interface Hud {
 
 interface Props {
   state: PlayState
-  bpm: number
   /** Name of the part that plays. */
   partName: string
   loop: boolean
@@ -42,16 +41,31 @@ interface Props {
   redoLabel: string | null
   onUndo: () => void
   onRedo: () => void
+  /** Something else (a toast) is already talking above the bar: skip the undo-label flash. */
+  quiet?: boolean
 }
 
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const UNDO_KEY = mac ? '⌘Z' : 'Ctrl+Z'
 const REDO_KEY = mac ? '⇧⌘Z' : 'Ctrl+Y'
 
-export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, chordsAt, countIn, onCountInChange, onPlay, onLoopChange, onMetronomeChange, undoLabel, redoLabel, onUndo, onRedo }: Props) {
+export function TransportBar({ state, partName, loop, metronome, canPlay, chordsAt, countIn, onCountInChange, onPlay, onLoopChange, onMetronomeChange, undoLabel, redoLabel, onUndo, onRedo, quiet = false }: Props) {
   const barRef = useRef<HTMLDivElement>(null)
   const positionRef = useRef<HTMLSpanElement>(null)
   const [hud, setHud] = useState<Hud | null>(null)
+
+  // After an edit, the Undo button briefly says what it would undo: touch has no tooltip to tell.
+  const [flash, setFlash] = useState<string | null>(null)
+  const [seenLabel, setSeenLabel] = useState(undoLabel)
+  if (undoLabel !== seenLabel) {
+    setSeenLabel(undoLabel)
+    setFlash(undoLabel && !quiet ? undoLabel : null)
+  }
+  useEffect(() => {
+    if (!flash) return
+    const t = setTimeout(() => setFlash(null), 2400)
+    return () => clearTimeout(t)
+  }, [flash])
   const hudKey = useRef('')
 
   // Position text updates every frame without re-rendering; the now/next row only when what it shows changes.
@@ -105,7 +119,14 @@ export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, c
             {hud.count != null ? (
               <>
                 <span className="hud-count">{hud.count}</span>
-                <span className="hud-label">Count-in</span>
+                <span className="hud-text">
+                  <span className="hud-label">Count-in</span>
+                  <span className="hud-pips">
+                    {[0, 1, 2, 3].map((i) => (
+                      <span key={i} className={`hud-pip ${i < 5 - hud.count! ? 'is-on' : ''} ${i === 0 ? 'is-accent' : ''}`} />
+                    ))}
+                  </span>
+                </span>
               </>
             ) : hud.now ? (
               <>
@@ -149,9 +170,17 @@ export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, c
       <span className="transport-position" title="Bar.beat">
         <span className="muted unit">Bar</span> <span ref={positionRef}>1.1</span>
       </span>
-      <span className="transport-bpm muted unit">{bpm} BPM · 4/4</span>
       {/* Always in reach, including on touch screens where there's no keyboard shortcut. */}
+      {/* Spoken: the count-in once, then each chord change ("D, next G"). The row above is visual only. */}
+      <span className="sr-only" aria-live="polite">
+        {hud ? (hud.count != null ? (hud.count === 4 ? `Count-in${hud.next ? `, first ${hud.next.name}` : ''}` : '') : `${hud.now?.name ?? 'Rest'}${hud.next ? `, next ${hud.next.name}` : ''}`) : ''}
+      </span>
       <div className="transport-history">
+        {flash && (
+          <span className="undo-flash" aria-hidden="true">
+            Undo {flash}
+          </span>
+        )}
         <button
           type="button"
           className="secondary transport-undo"

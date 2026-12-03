@@ -44,7 +44,7 @@ h2.palette-title {
 }
 
 .palette-scroll {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -105,12 +105,12 @@ button.palette-pick.is-armed {
   white-space: nowrap;
 }
 
+/* Right after the chips on wide screens; on phones the chips' scroller takes the slack and pushes it to the end. */
 .palette-extra {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-left: auto;
 }
 
 /* The focused chord: its shape, how often it's used, and its tools. */
@@ -144,10 +144,10 @@ button.palette-pick.is-armed {
   font-size: 0.75rem;
 }
 
-/* Phones only: the picked-up chord says what to do next (wider screens show it above the parts). */
+/* The picked-up chord says what to do next, in place (nothing above the parts shifts). */
 .palette-armed-note {
-  display: none;
   color: var(--accent);
+  white-space: nowrap;
 }
 
 .palette-tools {
@@ -158,18 +158,6 @@ button.palette-pick.is-armed {
 button.tool-button {
   padding: 4px 10px;
   font-size: 0.85rem;
-}
-
-/* Removes the chord from the whole song: set apart from Play and Edit, in the error rose. */
-button.tool-button.is-danger {
-  margin-left: var(--space-2);
-  color: #e39aa2;
-  border-color: rgb(227 154 162 / 0.45);
-}
-
-button.tool-button.is-danger:hover {
-  filter: none;
-  border-color: #e39aa2;
 }
 
 .palette-add {
@@ -214,8 +202,9 @@ button.tool-button.is-danger:hover {
     white-space: nowrap;
   }
 
-  /* Chips and the analyzer link scroll sideways together; only help stays put at the end. */
+  /* Chips scroll sideways; finding a chord and help stay put at the end. */
   .palette-scroll {
+    flex: 1;
     gap: var(--space-2);
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -229,10 +218,6 @@ button.tool-button.is-danger:hover {
     flex-wrap: nowrap;
   }
 
-  .palette-add {
-    padding-right: 28px;
-  }
-
   .palette-detail:not(.is-armed) {
     display: none;
   }
@@ -241,8 +226,8 @@ button.tool-button.is-danger:hover {
     display: none;
   }
 
-  .palette-armed-note {
-    display: block;
+  .palette-extra {
+    gap: var(--space-1);
   }
 
   .palette-list > li {
@@ -277,6 +262,12 @@ button.tool-button.is-danger:hover {
 @media (pointer: coarse) {
   button.palette-pick {
     height: 44px;
+    padding-left: 12px;
+  }
+
+  /* Number keys mean nothing without a keyboard. */
+  .palette-key {
+    display: none;
   }
 
   button.tool-button,

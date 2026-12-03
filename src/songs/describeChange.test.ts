@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TUNING_PRESETS } from '../theory'
 import { describeChange } from './describeChange'
-import { addPart, addToPalette, createSong, editPaletteChord, movePart, removeFromPalette, removePart, renamePart, retune, setBpm, setPartBars, setPartEvents } from './songOps'
+import { addPart, addToPalette, createSong, duplicatePart, editPaletteChord, movePart, removeFromPalette, removePart, renamePart, retune, setBpm, setPartBars, setPartEvents } from './songOps'
 
 const C = { name: 'C', frets: [null, 3, 2, 0, 1, 0] }
 const G = { name: 'G', frets: [3, 2, 0, 0, 0, 3] }
@@ -23,7 +23,7 @@ describe('describeChange', () => {
     expect(describeChange(song, withEvent({ start: 4 }))).toBe('move C')
     expect(describeChange(song, withEvent({ length: 8 }))).toBe('resize C')
     expect(describeChange(song, withEvent({ strum: 4 }))).toBe('change strum of C')
-    expect(describeChange(song, withEvent({ chordId: g.id }))).toBe('swap C for G')
+    expect(describeChange(song, withEvent({ chordId: g.id }))).toBe('replace C with G')
     expect(describeChange(song, setPartEvents(song, partId, [...events, { id: 'e2', chordId: g.id, start: 16, length: 4 }]))).toBe('add G')
     expect(describeChange(song, setPartEvents(song, partId, []))).toBe('remove C')
   })
@@ -34,6 +34,7 @@ describe('describeChange', () => {
     expect(describeChange(song, retune(song, TUNING_PRESETS.find((p) => p.id === 'drop-d')!.notes))).toBe('change tuning')
     const two = addPart(song).song
     expect(describeChange(song, two)).toBe('add part')
+    expect(describeChange(song, duplicatePart(song, partId).song)).toBe('duplicate Part 1')
     expect(describeChange(two, removePart(two, two.parts[1].id))).toBe('delete part')
     expect(describeChange(two, movePart(two, two.parts[1].id, -1))).toBe('move part')
     expect(describeChange(song, renamePart(song, partId, 'Verse'))).toBe('rename part')
