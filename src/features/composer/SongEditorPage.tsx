@@ -38,6 +38,7 @@ import { PartSection } from './PartSection'
 import type { Ghost, GridApi } from './SongGrid'
 import { chordColor } from './chordColors'
 import { TransportBar } from './TransportBar'
+import type { ChordsNow } from './TransportBar'
 import { TitleField } from './TitleField'
 import { ChordPickerDialog } from './ChordPickerDialog'
 import { player } from '../../audio/player'
@@ -161,15 +162,25 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
   const playState = useSyncExternalStore(player.subscribe, player.getState)
   const [loop, setLoop] = useLocalStorage('gitarin.player.loop', false, isBool)
   const [metronome, setMetronome] = useLocalStorage('gitarin.player.metronome', false, isBool)
-  const playOptions = useMemo<PlayOptions>(() => ({ loop, metronome }), [loop, metronome])
+  const [countIn, setCountIn] = useLocalStorage('gitarin.player.countIn', true, isBool)
+  const playOptions = useMemo<PlayOptions>(() => ({ loop, metronome, countIn }), [loop, metronome, countIn])
   const playable = useMemo(() => playablePart(song, activePart), [song, activePart])
   const canPlay = activePart.events.length > 0 || metronome
-  const chordAt = useCallback(
-    (step: number) => {
-      const ev = eventAt(activePart.events, step)
-      return (ev && song.palette.find((c) => c.id === ev.chordId)?.name) ?? null
+  /** The chord held at a position in the playing part, and the one to change to next (wrapping when looping). */
+  const chordsAt = useCallback(
+    (step: number): ChordsNow => {
+      const shape = (ev: ChordEvent | undefined) => (ev && song.palette.find((c) => c.id === ev.chordId)) ?? null
+      const sorted = [...activePart.events].sort((a, b) => a.start - b.start)
+      let next = sorted.find((e) => e.start > Math.floor(step))
+      let inSteps = next ? next.start - step : 0
+      if (!next && loop && sorted.length > 0) {
+        next = sorted[0]
+        inSteps = totalSteps(activePart.bars) - step + next.start
+      }
+      const nextShape = shape(next)
+      return { now: shape(eventAt(activePart.events, Math.floor(step))), next: nextShape && { ...nextShape, inSteps } }
     },
-    [activePart.events, song.palette],
+    [activePart.events, activePart.bars, song.palette, loop],
   )
 
   // Keep the player in step with edits, tempo and toggles, even mid-playback.
@@ -635,7 +646,7 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
             <dt>Change</dt>
             <dd>Drag a chord to move it, or its edges to make it longer or shorter. Drop a chord from Chords onto one to swap it. Select it to change the chord or how it strums.</dd>
             <dt>Play</dt>
-            <dd>Space plays the highlighted part. Pick a bar number to play from there.</dd>
+            <dd>Space plays the highlighted part. Pick a bar number to play from there. With Count-in on, a bar of clicks comes first, and the bar above Play shows the chord to hold and the one coming next.</dd>
             <dt className="hint-keys">Keys</dt>
             <dd className="hint-keys">
               Arrows move the cursor, Enter selects, 1–9 place a chord. On a selected chord: arrows move it, Shift+arrows resize, Delete removes. ⌘Z or Ctrl+Z undoes.
@@ -733,7 +744,9 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
         loop={loop}
         metronome={metronome}
         canPlay={canPlay}
-        chordAt={chordAt}
+        chordsAt={chordsAt}
+        countIn={countIn}
+        onCountInChange={setCountIn}
         onPlay={playActive}
         onLoopChange={setLoop}
         onMetronomeChange={setMetronome}

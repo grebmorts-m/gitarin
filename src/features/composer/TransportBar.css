@@ -1,5 +1,6 @@
 /* Floating transport. One row at every width; on phones secondary readouts drop and toggles go icon-only. */
 .transport {
+  flex-wrap: wrap;
   position: sticky;
   bottom: max(var(--space-3), env(safe-area-inset-bottom));
   z-index: 20;
@@ -38,18 +39,80 @@
   color: #10130f;
 }
 
-/* The chord sounding now, beside the part it belongs to. */
-.transport-chord {
+/*
+ * While playing: the shape held now and the next one, above the controls. Now is lit (sage, it's sounding);
+ * next waits dimmed and comes up to full strength in its last beat.
+ */
+.transport-hud {
+  order: -1;
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.hud-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.hud-slot svg {
   flex: none;
-  margin: 0;
-  min-width: 2.5em;
-  font-size: 1.25rem;
-  color: var(--accent);
+}
+
+.hud-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.hud-label {
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
-.transport-chord:empty {
-  display: none;
+.hud-name {
+  margin: 0;
+  font-size: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-now .hud-name,
+.hud-count {
+  color: var(--accent);
+}
+
+.hud-count {
+  min-width: 1ch;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-next {
+  opacity: 0.55;
+  transition: opacity 160ms ease-out;
+}
+
+.hud-next.is-soon {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-next {
+    transition: none;
+  }
 }
 
 .transport-stop {
@@ -177,9 +240,13 @@ button.toggle.is-on {
     margin-left: auto;
   }
 
-  /* While playing, the sounding chord takes the part name's place: it's the thing to read mid-strum. */
-  .transport[data-state='playing'] .transport-part {
+  /* No room for the part name beside six controls; the playing row and the part's own card say what plays. */
+  .transport-part {
     display: none;
+  }
+
+  .transport-hud {
+    gap: var(--space-4);
   }
 
   .transport-part {

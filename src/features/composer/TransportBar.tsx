@@ -1,9 +1,26 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { player } from '../../audio/player'
 import type { PlayState } from '../../audio/player'
 import { formatPosition } from '../../audio/schedule'
-import { LoopIcon, MetronomeIcon, PauseIcon, PlayIcon, RedoIcon, StopIcon, UndoIcon } from '../../ui/icons'
+import type { ChordShape } from '../../theory'
+import { ChordDiagram } from '../../ui/ChordDiagram'
+import { CountInIcon, LoopIcon, MetronomeIcon, PauseIcon, PlayIcon, RedoIcon, StopIcon, UndoIcon } from '../../ui/icons'
 import './TransportBar.css'
+
+/** The chord held at a position, and the next one with how far away it is. */
+export interface ChordsNow {
+  now: ChordShape | null
+  next: (ChordShape & { inSteps: number }) | null
+}
+
+/** What the playing row shows; recomputed every frame, re-rendered only when it changes. */
+interface Hud {
+  count: number | null
+  now: ChordShape | null
+  next: ChordShape | null
+  beats: number
+  soon: boolean
+}
 
 interface Props {
   state: PlayState
@@ -13,8 +30,10 @@ interface Props {
   loop: boolean
   metronome: boolean
   canPlay: boolean
-  /** Name of the chord at a position in the playing part, for the readout. */
-  chordAt?: (step: number) => string | null
+  /** Chords at a position in the playing part, for the now/next row. */
+  chordsAt?: (step: number) => ChordsNow
+  countIn: boolean
+  onCountInChange: (countIn: boolean) => void
   onPlay: () => void
   onLoopChange: (loop: boolean) => void
   onMetronomeChange: (metronome: boolean) => void
@@ -29,26 +48,38 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 const UNDO_KEY = mac ? '⌘Z' : 'Ctrl+Z'
 const REDO_KEY = mac ? '⇧⌘Z' : 'Ctrl+Y'
 
-export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, chordAt, onPlay, onLoopChange, onMetronomeChange, undoLabel, redoLabel, onUndo, onRedo }: Props) {
+export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, chordsAt, countIn, onCountInChange, onPlay, onLoopChange, onMetronomeChange, undoLabel, redoLabel, onUndo, onRedo }: Props) {
   const barRef = useRef<HTMLDivElement>(null)
   const positionRef = useRef<HTMLSpanElement>(null)
-  const chordRef = useRef<HTMLSpanElement>(null)
+  const [hud, setHud] = useState<Hud | null>(null)
+  const hudKey = useRef('')
 
-  // Position text updates every frame without re-rendering.
+  // Position text updates every frame without re-rendering; the now/next row only when what it shows changes.
   useEffect(() => {
     let frame = 0
     const draw = () => {
       const pos = player.getPosition()
       if (positionRef.current) positionRef.current.textContent = formatPosition(pos ?? 0)
-      if (chordRef.current) {
-        const name = state === 'playing' && pos != null ? (chordAt?.(Math.floor(pos)) ?? '') : ''
-        if (chordRef.current.textContent !== name) chordRef.current.textContent = name
+      const count = player.getCountIn()
+      const info = pos != null ? chordsAt?.(pos) : undefined
+      let next: Hud | null = null
+      if (count != null) {
+        // Counting in: the chord to have ready is the one the part starts on.
+        next = { count, now: null, next: info?.now ?? info?.next ?? null, beats: count, soon: count === 1 }
+      } else if (info && (info.now || info.next)) {
+        const steps = info.next?.inSteps ?? 0
+        next = { count: null, now: info.now, next: info.next, beats: Math.ceil(steps / 4), soon: info.next != null && steps <= 4 }
+      }
+      const key = next ? [next.count, next.now?.id, next.now?.frets, next.next?.id, next.next?.frets, next.beats, next.soon].join('|') : ''
+      if (key !== hudKey.current) {
+        hudKey.current = key
+        setHud(next)
       }
       if (state === 'playing') frame = requestAnimationFrame(draw)
     }
     draw()
     return () => cancelAnimationFrame(frame)
-  }, [state, chordAt])
+  }, [state, chordsAt])
 
   // Publish the bar's height so things floating above it (the undo toast) clear it at any size.
   useLayoutEffect(() => {
@@ -67,6 +98,38 @@ export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, c
 
   return (
     <div className="transport" role="toolbar" aria-label="Playback" data-state={state} ref={barRef}>
+      {/* What to hold now and what to change to next, readable from arm's length with a guitar on. */}
+      {hud && (
+        <div className="transport-hud" aria-hidden="true">
+          <div className="hud-slot hud-now">
+            {hud.count != null ? (
+              <>
+                <span className="hud-count">{hud.count}</span>
+                <span className="hud-label">Count-in</span>
+              </>
+            ) : hud.now ? (
+              <>
+                <ChordDiagram frets={hud.now.frets} width={40} />
+                <span className="hud-text">
+                  <span className="hud-label">Now</span>
+                  <span className="chord-name hud-name">{hud.now.name}</span>
+                </span>
+              </>
+            ) : (
+              <span className="hud-label">Rest</span>
+            )}
+          </div>
+          {hud.next && (
+            <div className={`hud-slot hud-next ${hud.soon ? 'is-soon' : ''}`}>
+              <ChordDiagram frets={hud.next.frets} width={40} />
+              <span className="hud-text">
+                <span className="hud-label">{hud.count != null ? 'First' : hud.soon ? 'Next beat' : `Next in ${hud.beats} beats`}</span>
+                <span className="chord-name hud-name">{hud.next.name}</span>
+              </span>
+            </div>
+          )}
+        </div>
+      )}
       <button
         type="button"
         className={`transport-play ${playing ? 'is-playing' : ''}`}
@@ -83,7 +146,6 @@ export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, c
       <span className="transport-part chord-name" title={`${partName}: the part Play and Space play`}>
         {partName}
       </span>
-      <span className="transport-chord chord-name" ref={chordRef} title="Sounding now" />
       <span className="transport-position" title="Bar.beat">
         <span className="muted unit">Bar</span> <span ref={positionRef}>1.1</span>
       </span>
@@ -126,6 +188,17 @@ export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, c
         >
           <MetronomeIcon />
           <span className="toggle-label">Metronome</span>
+        </button>
+        <button
+          type="button"
+          className={`toggle ${countIn ? 'is-on' : ''}`}
+          aria-pressed={countIn}
+          aria-label="Count-in"
+          title="Count in one bar before playing"
+          onClick={() => onCountInChange(!countIn)}
+        >
+          <CountInIcon />
+          <span className="toggle-label">Count-in</span>
         </button>
       </div>
     </div>
