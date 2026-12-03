@@ -84,6 +84,9 @@
 
 .result-facts dd {
   margin: 0;
+  /* Note names and intervals are names, not sentences (the Two Voices Rule). */
+  font-family: var(--font-heading);
+  font-weight: 600;
 }
 
 .result-actions {

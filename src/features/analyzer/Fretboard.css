@@ -42,7 +42,7 @@
 
 .fb-open.is-muted {
   color: #c97c7c;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
 }
 
 .fb-open.is-open {
@@ -104,7 +104,7 @@
   justify-content: center;
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   color: var(--text);
 }
 

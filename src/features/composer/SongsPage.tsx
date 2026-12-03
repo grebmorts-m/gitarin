@@ -74,7 +74,7 @@ export function SongsPage() {
               <div className="song-actions">
                 {confirmId === song.id ? (
                   <>
-                    <span>Delete “{song.title}”?</span>
+                    <span>Delete “{song.title || 'Untitled song'}”? This can’t be undone.</span>
                     <button
                       type="button"
                       className="danger"
@@ -83,7 +83,7 @@ export function SongsPage() {
                         void remove(song.id)
                       }}
                     >
-                      Delete
+                      Delete song
                     </button>
                     <button type="button" className="secondary" onClick={() => setConfirmId(null)}>
                       Keep

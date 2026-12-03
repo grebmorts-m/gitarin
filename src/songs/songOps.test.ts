@@ -9,9 +9,9 @@ import {
   duplicatePart,
   duplicateSong,
   editPaletteChord,
-  movePart,
   nameForShape,
   removeFromPalette,
+  movePart,
   removePart,
   renamePart,
   retune,
@@ -117,7 +117,7 @@ describe('songOps', () => {
 
   it('starts with one part and adds numbered parts as long as the last', () => {
     const song = createSong()
-    expect(song.parts.map((p) => p.name)).toEqual(['Arrangement'])
+    expect(song.parts.map((p) => p.name)).toEqual(['Part 1'])
     const longer = setPartBars(song, song.parts[0].id, 4)
     const { song: two, part } = addPart(longer)
     expect(part).toMatchObject({ name: 'Part 2', bars: 4, events: [] })
@@ -135,7 +135,7 @@ describe('songOps', () => {
   it('duplicates a part right after it, with fresh ids', () => {
     const { song } = songWithChords()
     const { song: next, part } = duplicatePart(song, song.parts[0].id)
-    expect(next.parts.map((p) => p.name)).toEqual(['Arrangement', 'Arrangement (copy)', 'Chorus'])
+    expect(next.parts.map((p) => p.name)).toEqual(['Part 1', 'Part 1 (copy)', 'Chorus'])
     expect(part!.events.map((e) => e.chordId)).toEqual(song.parts[0].events.map((e) => e.chordId))
     expect(part!.events.map((e) => e.id)).not.toEqual(song.parts[0].events.map((e) => e.id))
   })

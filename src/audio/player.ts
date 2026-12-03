@@ -9,7 +9,13 @@ export type PlayState = 'stopped' | 'playing' | 'paused'
 export interface PlayOptions {
   loop: boolean
   metronome: boolean
+  /** One bar of clicks before playing starts, to get the first chord under the fingers. */
+  countIn?: boolean
 }
+
+const COUNT_IN_BEATS = 4
+/** Timers fire this far ahead of the audio time they schedule, so late timers still land on the beat. */
+const TIMER_LEAD = 0.15
 
 /**
  * Plays one song at a time on Tone.js's Transport. The song and options can
@@ -22,6 +28,9 @@ class Player {
   private options: PlayOptions = { loop: false, metronome: false }
   private state: PlayState = 'stopped'
   private listeners = new Set<() => void>()
+  /** Audio time the count-in ends and the part starts; null when not counting in. */
+  private countInEnd: number | null = null
+  private timers: ReturnType<typeof setTimeout>[] = []
 
   /** For useSyncExternalStore. */
   subscribe = (listener: () => void): (() => void) => {
@@ -33,6 +42,25 @@ class Player {
 
   /** Bound, so it can be passed around as a stable callback. */
   getPosition = (): number | null => this.position()
+
+  /** Beats left in the count-in (4 → 1), or null when not counting in. */
+  getCountIn = (): number | null => {
+    if (this.countInEnd == null || !this.rig || !this.song) return null
+    const left = (this.countInEnd - this.rig.Tone.immediate()) / (60 / this.song.bpm)
+    return Math.max(1, Math.min(COUNT_IN_BEATS, Math.ceil(left)))
+  }
+
+  /** Runs `fn` with an exact audio time, from a timer set to fire a little before it. */
+  private at(time: number, fn: (time: number) => void) {
+    const Tone = this.rig!.Tone
+    this.timers.push(setTimeout(() => fn(time), Math.max(0, (time - Tone.now() - TIMER_LEAD) * 1000)))
+  }
+
+  private cancelCountIn() {
+    for (const t of this.timers) clearTimeout(t)
+    this.timers = []
+    this.countInEnd = null
+  }
 
   private setState(state: PlayState) {
     if (state === this.state) return
@@ -53,19 +81,41 @@ class Player {
     this.update(song, options)
     if (fromStep != null) transport.ticks = Math.max(0, Math.min(totalSteps(song.bars) - 1, Math.floor(fromStep))) * TICKS_PER_STEP
 
-    // Resuming in the middle of a chord: strum it so there's no silence until the next one.
-    const step = transport.ticks / TICKS_PER_STEP
-    const covering = eventCovering(song, step)
-    const shape = covering && song.palette.find((c) => c.id === covering.chordId)
-    if (covering && shape) strumAt(this.rig, shape.frets, song.tuning, Tone.now(), { ring: this.stepsToSeconds(covering.start + covering.length - step) })
+    const rig = this.rig
+    const begin = (time: number) => {
+      // Resuming in the middle of a chord: strum it so there's no silence until the next one.
+      const step = transport.ticks / TICKS_PER_STEP
+      const covering = eventCovering(song, step)
+      const shape = covering && song.palette.find((c) => c.id === covering.chordId)
+      if (covering && shape) strumAt(rig, shape.frets, song.tuning, time, { ring: this.stepsToSeconds(covering.start + covering.length - step) })
+      transport.start(time, `${transport.ticks}i`)
+    }
 
-    transport.start()
+    this.cancelCountIn()
+    if (options.countIn) {
+      const beat = 60 / song.bpm
+      const first = Tone.now() + 0.05
+      for (let i = 0; i < COUNT_IN_BEATS; i++) this.at(first + i * beat, (time) => clickAt(rig, time, i === 0))
+      const end = first + COUNT_IN_BEATS * beat
+      this.countInEnd = end
+      this.at(end, (time) => {
+        this.timers = []
+        this.countInEnd = null
+        begin(time)
+      })
+    } else begin(Tone.now())
     this.setState('playing')
   }
 
   pause(): void {
     if (!this.rig || this.state !== 'playing') return
     const { Tone } = this.rig
+    if (this.countInEnd != null) {
+      // Nothing has played yet: back to where it was.
+      this.cancelCountIn()
+      this.setState(Tone.getTransport().ticks > 0 ? 'paused' : 'stopped')
+      return
+    }
     Tone.getTransport().pause()
     releaseAt(this.rig, Tone.now())
     this.setState('paused')
@@ -74,6 +124,7 @@ class Player {
   /** Stops and rewinds to the start. */
   stop(): void {
     if (!this.rig) return
+    this.cancelCountIn()
     const { Tone } = this.rig
     const transport = Tone.getTransport()
     transport.stop()
@@ -92,7 +143,7 @@ class Player {
     transport.ticks = clamped * TICKS_PER_STEP
     if (this.state === 'stopped') this.setState('paused')
     releaseAt(this.rig, Tone.now())
-    if (this.state === 'playing') {
+    if (this.state === 'playing' && this.countInEnd == null) {
       const ev = this.song.events.find((e) => clamped >= e.start && clamped < e.start + e.length)
       const shape = ev && this.song.palette.find((c) => c.id === ev.chordId)
       if (ev && shape) strumAt(this.rig, shape.frets, this.song.tuning, Tone.now(), { ring: this.stepsToSeconds(ev.start + ev.length - clamped) })
@@ -158,7 +209,7 @@ class Player {
     if (!this.rig || this.state === 'stopped') return null
     const { Tone } = this.rig
     const transport = Tone.getTransport()
-    const ticks = this.state === 'playing' ? transport.getTicksAtTime(Tone.immediate()) : transport.ticks
+    const ticks = this.state === 'playing' && this.countInEnd == null ? transport.getTicksAtTime(Tone.immediate()) : transport.ticks
     return Math.max(0, ticks / TICKS_PER_STEP)
   }
 }

@@ -12,29 +12,69 @@
   background: rgb(0 0 0 / 0.6);
 }
 
+/* Header, a scrolling middle, and a footer that keeps the result and Add in reach. */
+.chord-picker[open] {
+  display: flex;
+  overflow: hidden;
+}
+
 .chord-picker-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
 }
 
 .chord-picker-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.chord-picker-titles {
+  min-width: 0;
 }
 
 .chord-picker-head h2 {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.chord-picker-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+}
+
+.chord-picker-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.chord-picker-scroll > * {
+  flex: none;
+}
+
+.chord-picker-foot {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
 }
 
 .icon-close {
+  flex: none;
   width: 36px;
   height: 36px;
   padding: 0;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   line-height: 1;
 }
 
@@ -55,10 +95,28 @@
   margin: 0 var(--space-2) 0 0;
 }
 
+.chord-picker-empty {
+  margin-right: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.chord-picker-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .chord-picker-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin-left: auto;
+}
+
+/* Set apart from Strum and Save: it removes the chord from every part. */
+button.chord-picker-remove {
+  margin-right: var(--space-3);
 }
 
 /* The finder is a panel on the analyzer page; inside the dialog it's flat. */
@@ -69,12 +127,12 @@
 }
 
 .chord-picker .finder h2 {
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 .chord-picker-existing h3 {
   margin: 0 0 var(--space-2);
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 .chord-picker-existing ul {
@@ -95,7 +153,6 @@ button.existing-chord {
   padding: var(--space-1) var(--space-2) var(--space-2);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-top: 4px solid var(--chord-color);
 }
 
 button.existing-chord:hover {
@@ -104,6 +161,60 @@ button.existing-chord:hover {
 }
 
 button.existing-chord .chord-name {
-  margin: 0;
+  align-self: stretch;
+  margin: 0 0 2px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--chord-color);
   font-size: 1rem;
+  text-align: center;
+}
+
+/* Phones: a full-screen sheet; the fretboard scrolls sideways with a fade showing there's more neck. */
+@media (max-width: 640px) {
+  .chord-picker {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .chord-picker-head {
+    padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-3) var(--space-2);
+  }
+
+  .chord-picker-head h2 {
+    font-size: 1.25rem;
+  }
+
+  .chord-picker-scroll {
+    padding: 0 var(--space-3) var(--space-3);
+  }
+
+  .chord-picker-foot {
+    padding: var(--space-2) var(--space-3) max(var(--space-2), env(safe-area-inset-bottom));
+  }
+
+  .chord-picker-actions {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .chord-picker-actions button {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .chord-picker .fretboard-scroll {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+
+  .icon-close {
+    width: 44px;
+    height: 44px;
+  }
 }

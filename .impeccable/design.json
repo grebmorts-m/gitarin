@@ -1,0 +1,656 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T14:25:43.398712+00:00",
+  "title": "Design System: Gitarin",
+  "extensions": {
+    "colorMeta": {
+      "night-plum": {
+        "role": "neutral",
+        "displayName": "Night Plum",
+        "canonical": "oklch(21.2% 0.017 326)",
+        "tonalRamp": [
+          "#0c0b0c",
+          "#272227",
+          "#453d45",
+          "#635a63",
+          "#867d86",
+          "#aba1aa",
+          "#cec8ce",
+          "#f0edf0"
+        ]
+      },
+      "plum-surface": {
+        "role": "neutral",
+        "displayName": "Plum Surface",
+        "canonical": "oklch(24.9% 0.021 326)",
+        "tonalRamp": [
+          "#0c0a0c",
+          "#282228",
+          "#463c46",
+          "#645a64",
+          "#877c87",
+          "#aca0ac",
+          "#cfc8cf",
+          "#f0edf0"
+        ]
+      },
+      "plum-raised": {
+        "role": "neutral",
+        "displayName": "Plum Raised",
+        "canonical": "oklch(29.0% 0.025 326)",
+        "tonalRamp": [
+          "#0d0a0d",
+          "#282128",
+          "#473b47",
+          "#655965",
+          "#887b88",
+          "#ad9fad",
+          "#d0c7d0",
+          "#f1edf1"
+        ]
+      },
+      "plum-edge": {
+        "role": "neutral",
+        "displayName": "Plum Edge",
+        "canonical": "oklch(36.1% 0.030 326)",
+        "tonalRamp": [
+          "#0d0a0d",
+          "#292129",
+          "#483a48",
+          "#675867",
+          "#8a7a8a",
+          "#af9eaf",
+          "#d2c6d1",
+          "#f1edf1"
+        ]
+      },
+      "mint-chalk": {
+        "role": "neutral",
+        "displayName": "Mint Chalk",
+        "canonical": "oklch(96.2% 0.012 157)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#212522",
+          "#3b423d",
+          "#58605b",
+          "#7a837d",
+          "#9fa7a1",
+          "#c7ccc8",
+          "#edefed"
+        ]
+      },
+      "mist-gray": {
+        "role": "neutral",
+        "displayName": "Mist Gray",
+        "canonical": "oklch(79.5% 0.015 155)",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#212522",
+          "#3a423c",
+          "#57605a",
+          "#7a837c",
+          "#9ea7a1",
+          "#c6ccc8",
+          "#edefed"
+        ]
+      },
+      "fretlight-sage": {
+        "role": "primary",
+        "displayName": "Fretlight Sage",
+        "canonical": "oklch(65.3% 0.042 155)",
+        "tonalRamp": [
+          "#080d09",
+          "#19281e",
+          "#2d4736",
+          "#4b6553",
+          "#6d8875",
+          "#90ad99",
+          "#bdd0c3",
+          "#e9f1eb"
+        ]
+      },
+      "deep-teal": {
+        "role": "secondary",
+        "displayName": "Deep Teal",
+        "canonical": "oklch(47.4% 0.064 206)",
+        "tonalRamp": [
+          "#040d0f",
+          "#04292e",
+          "#004951",
+          "#2a6870",
+          "#4f8b94",
+          "#73b0b9",
+          "#acd3d8",
+          "#e3f2f4"
+        ]
+      },
+      "sage-ink": {
+        "role": "neutral",
+        "displayName": "Sage Ink",
+        "canonical": "oklch(18.2% 0.009 137)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#232522",
+          "#3d413c",
+          "#5b5f5a",
+          "#7e827c",
+          "#a2a6a0",
+          "#c9cbc8",
+          "#eeefed"
+        ]
+      },
+      "oxblood": {
+        "role": "feedback",
+        "displayName": "Oxblood",
+        "canonical": "oklch(47.6% 0.109 13)",
+        "tonalRamp": [
+          "#150608",
+          "#3f131a",
+          "#6d202e",
+          "#90404b",
+          "#b8636d",
+          "#e08790",
+          "#f4b9bd",
+          "#ffe8e9"
+        ]
+      },
+      "rose-error": {
+        "role": "feedback",
+        "displayName": "Rose Error",
+        "canonical": "oklch(76.0% 0.088 12)",
+        "tonalRamp": [
+          "#130709",
+          "#3b171d",
+          "#662933",
+          "#884750",
+          "#ae6a72",
+          "#d68e96",
+          "#edbcc1",
+          "#fde9ea"
+        ]
+      },
+      "muted-rose": {
+        "role": "feedback",
+        "displayName": "Muted Rose",
+        "canonical": "oklch(66.8% 0.096 19)",
+        "tonalRamp": [
+          "#140707",
+          "#3d1617",
+          "#69262a",
+          "#8c4547",
+          "#b36868",
+          "#da8c8c",
+          "#f0bbba",
+          "#fee9e8"
+        ]
+      },
+      "bone-nut": {
+        "role": "instrument-material",
+        "displayName": "Bone Nut",
+        "canonical": "oklch(86.1% 0.019 78)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#27231e",
+          "#453f35",
+          "#635d52",
+          "#867f74",
+          "#aba398",
+          "#cfcac2",
+          "#f0eeeb"
+        ]
+      },
+      "fretwood": {
+        "role": "instrument-material",
+        "displayName": "Fretwood",
+        "canonical": "oklch(25.9% 0.020 344)",
+        "tonalRamp": [
+          "#0d0a0c",
+          "#292225",
+          "#483c42",
+          "#665960",
+          "#897c83",
+          "#aea0a7",
+          "#d1c7cc",
+          "#f1edef"
+        ]
+      },
+      "fretwood-hover": {
+        "role": "instrument-material",
+        "displayName": "Fretwood Hover",
+        "canonical": "oklch(29.3% 0.021 342)",
+        "tonalRamp": [
+          "#0d0a0c",
+          "#292126",
+          "#483b43",
+          "#675961",
+          "#8a7b84",
+          "#afa0a8",
+          "#d1c7cd",
+          "#f1edef"
+        ]
+      },
+      "fret-wire": {
+        "role": "instrument-material",
+        "displayName": "Fret Wire",
+        "canonical": "oklch(63.4% 0.006 84)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252422",
+          "#413f3c",
+          "#5f5d5a",
+          "#82807c",
+          "#a6a4a0",
+          "#cccac7",
+          "#efeeed"
+        ]
+      },
+      "grid-floor": {
+        "role": "instrument-material",
+        "displayName": "Grid Floor",
+        "canonical": "oklch(24.1% 0.020 329)",
+        "tonalRamp": [
+          "#0c0a0c",
+          "#282227",
+          "#463c45",
+          "#645a63",
+          "#877c86",
+          "#aca0ab",
+          "#d0c8cf",
+          "#f0edf0"
+        ]
+      },
+      "bar-line": {
+        "role": "instrument-material",
+        "displayName": "Bar Line",
+        "canonical": "oklch(61.3% 0.025 328)",
+        "tonalRamp": [
+          "#0d0a0c",
+          "#292128",
+          "#473b47",
+          "#665965",
+          "#897b88",
+          "#ae9fad",
+          "#d1c7d0",
+          "#f1edf1"
+        ]
+      },
+      "beat-line": {
+        "role": "instrument-material",
+        "displayName": "Beat Line",
+        "canonical": "oklch(43.5% 0.028 328)",
+        "tonalRamp": [
+          "#0d0a0d",
+          "#292128",
+          "#483b47",
+          "#675866",
+          "#8a7b89",
+          "#af9fad",
+          "#d1c7d0",
+          "#f1edf1"
+        ]
+      },
+      "sixteenth-line": {
+        "role": "instrument-material",
+        "displayName": "Sixteenth Line",
+        "canonical": "oklch(30.3% 0.026 328)",
+        "tonalRamp": [
+          "#0d0a0c",
+          "#292128",
+          "#483b47",
+          "#665965",
+          "#897b88",
+          "#ae9fad",
+          "#d1c7d0",
+          "#f1edf1"
+        ]
+      },
+      "chord-forest": {
+        "role": "chord-palette",
+        "displayName": "Chord Forest",
+        "canonical": "oklch(50.1% 0.063 164)",
+        "tonalRamp": [
+          "#050d09",
+          "#0e2a1f",
+          "#194a37",
+          "#396954",
+          "#5c8c76",
+          "#80b29a",
+          "#b3d3c4",
+          "#e5f2ec"
+        ]
+      },
+      "chord-teal": {
+        "role": "chord-palette",
+        "displayName": "Chord Teal",
+        "canonical": "oklch(47.4% 0.064 206)",
+        "tonalRamp": [
+          "#040d0f",
+          "#04292e",
+          "#004951",
+          "#2a6870",
+          "#4f8b94",
+          "#73b0b9",
+          "#acd3d8",
+          "#e3f2f4"
+        ]
+      },
+      "chord-heather": {
+        "role": "chord-palette",
+        "displayName": "Chord Heather",
+        "canonical": "oklch(47.0% 0.060 326)",
+        "tonalRamp": [
+          "#0f090f",
+          "#2e1d2e",
+          "#503451",
+          "#705270",
+          "#947494",
+          "#b998b9",
+          "#d9c2d8",
+          "#f4ebf4"
+        ]
+      },
+      "chord-ochre": {
+        "role": "chord-palette",
+        "displayName": "Chord Ochre",
+        "canonical": "oklch(50.5% 0.070 79)",
+        "tonalRamp": [
+          "#0f0a04",
+          "#2f2108",
+          "#533b0b",
+          "#73592d",
+          "#977c4f",
+          "#bca073",
+          "#dac8ab",
+          "#f5ede2"
+        ]
+      },
+      "chord-denim": {
+        "role": "chord-palette",
+        "displayName": "Chord Denim",
+        "canonical": "oklch(48.6% 0.075 258)",
+        "tonalRamp": [
+          "#070b13",
+          "#15243b",
+          "#264067",
+          "#435e88",
+          "#6581ad",
+          "#88a6d4",
+          "#b8cceb",
+          "#e7effc"
+        ]
+      },
+      "chord-wine": {
+        "role": "chord-palette",
+        "displayName": "Chord Wine",
+        "canonical": "oklch(48.4% 0.085 2)",
+        "tonalRamp": [
+          "#13070a",
+          "#391821",
+          "#632a3b",
+          "#854859",
+          "#ab6a7b",
+          "#d28e9f",
+          "#eabcc7",
+          "#fce9ed"
+        ]
+      },
+      "chord-fern": {
+        "role": "chord-palette",
+        "displayName": "Chord Fern",
+        "canonical": "oklch(51.1% 0.080 132)",
+        "tonalRamp": [
+          "#080d05",
+          "#1a290e",
+          "#2f4818",
+          "#4c6736",
+          "#6e8a58",
+          "#92b07c",
+          "#bed2b0",
+          "#eaf2e4"
+        ]
+      },
+      "chord-violet": {
+        "role": "chord-palette",
+        "displayName": "Chord Violet",
+        "canonical": "oklch(48.1% 0.097 290)",
+        "tonalRamp": [
+          "#0b0915",
+          "#241e3f",
+          "#41346e",
+          "#5e5390",
+          "#8076b6",
+          "#a49add",
+          "#cac4f1",
+          "#eeecfe"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Detected chord name in the analyzer result."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles (h1)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heads, song card titles, part names, transport readouts."
+      },
+      "title-large": {
+        "displayName": "Title Large",
+        "purpose": "Song title on phones; account avatar."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Hints, notes, metadata, banners."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, selects, field labels, nav."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Fret and bar numbers, strum badge."
+      },
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "The Gitarin wordmark only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "ambient",
+        "value": "0 2px 12px rgb(0 0 0 / 0.25)",
+        "purpose": "Optional on resting panels and cards (provisional)."
+      },
+      {
+        "name": "lifted",
+        "value": "0 4px 14px rgb(0 0 0 / 0.4)",
+        "purpose": "Selected chord block, with a 2px Mint Chalk ring."
+      },
+      {
+        "name": "dragged",
+        "value": "0 6px 18px rgb(0 0 0 / 0.45)",
+        "purpose": "Palette drag chip under the pointer."
+      },
+      {
+        "name": "floating",
+        "value": "0 8px 28px rgb(0 0 0 / 0.45)",
+        "purpose": "Sticky transport bar (with 6px backdrop blur)."
+      },
+      {
+        "name": "fret-halo",
+        "value": "0 0 0 3px rgb(124 152 133 / 0.25)",
+        "purpose": "Ring around a pressed fret dot."
+      },
+      {
+        "name": "cursor-glow",
+        "value": "0 0 8px #7c9885",
+        "purpose": "Play cursor only; the glow ceiling."
+      }
+    ],
+    "motion": [
+      {
+        "name": "chevron-turn",
+        "value": "transform 0.15s",
+        "purpose": "Disclosure chevrons rotating in the song editor; the system is otherwise static."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "640px"
+      },
+      {
+        "name": "analyzer-stack",
+        "value": "860px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default action: Deep Teal fill, brightens on hover.",
+      "html": "<button class=\"ds-btn\">Strum</button>",
+      "css": ".ds-btn{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:600;font-size:1rem;color:var(--text,#ecf5ef);background:var(--accent-2,#28666e);border:1px solid transparent;border-radius:var(--radius,8px);padding:8px 16px;cursor:pointer}.ds-btn:hover{filter:brightness(1.15)}.ds-btn:focus-visible{outline:2px solid var(--accent,#7c9885);outline-offset:2px}.ds-btn:disabled{opacity:.45;cursor:not-allowed;filter:none}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined companion action; border turns sage on hover.",
+      "html": "<button class=\"ds-btn-secondary\">Duplicate</button>",
+      "css": ".ds-btn-secondary{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:600;font-size:1rem;color:var(--text,#ecf5ef);background:transparent;border:1px solid var(--border,#463846);border-radius:var(--radius,8px);padding:8px 16px;cursor:pointer}.ds-btn-secondary:hover{border-color:var(--accent,#7c9885)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent,#7c9885);outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action in Oxblood.",
+      "html": "<button class=\"ds-btn-danger\">Delete song</button>",
+      "css": ".ds-btn-danger{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:600;font-size:1rem;color:var(--text,#ecf5ef);background:#8f3f4a;border:1px solid transparent;border-radius:var(--radius,8px);padding:8px 16px;cursor:pointer}.ds-btn-danger:hover{filter:brightness(1.15)}.ds-btn-danger:focus-visible{outline:2px solid var(--accent,#7c9885);outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Plum Raised field with Raleway label above.",
+      "html": "<label class=\"ds-field\"><span>Username</span><input class=\"ds-input\" type=\"text\" value=\"riffraff\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;color:var(--text,#ecf5ef)}.ds-field span{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:600}.ds-input{font:inherit;font-family:var(--font-body,Merriweather,Georgia,serif);color:var(--text,#ecf5ef);background:var(--surface-2,#322732);border:1px solid var(--border,#463846);border-radius:var(--radius,8px);padding:6px 10px}.ds-input:focus-visible{outline:2px solid var(--accent,#7c9885);outline-offset:2px}"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill selector; sage border and text when active.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip is-active\">Am7</button><button class=\"ds-chip\">C6/A</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:600;font-size:.9rem;color:var(--text,#ecf5ef);background:transparent;border:1px solid var(--border,#463846);border-radius:999px;padding:2px 12px;cursor:pointer}.ds-chip.is-active{border-color:var(--accent,#7c9885);color:var(--accent,#7c9885)}.ds-chip:focus-visible{outline:2px solid var(--accent,#7c9885);outline-offset:2px}"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "Wordmark plus Raleway links; the active link gets a sage underline.",
+      "html": "<header class=\"ds-topbar\"><span class=\"ds-brand\">Gitarin</span><nav class=\"ds-nav\"><a class=\"is-active\" href=\"#\">Chord analyzer</a><a href=\"#\">Songs</a></nav></header>",
+      "css": ".ds-topbar{display:flex;align-items:center;gap:24px;padding:16px 24px;background:var(--surface,#271e27);border-bottom:1px solid var(--border,#463846)}.ds-brand{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:800;font-size:1.4rem;letter-spacing:.02em;color:var(--text,#ecf5ef)}.ds-nav{display:flex;gap:8px}.ds-nav a{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:600;color:var(--text-muted,#b5bfb8);text-decoration:none;padding:4px 16px;border-bottom:2px solid transparent}.ds-nav a:hover{color:var(--text,#ecf5ef)}.ds-nav a.is-active{color:var(--text,#ecf5ef);border-bottom-color:var(--accent,#7c9885)}.ds-nav a:focus-visible{outline:2px solid var(--accent,#7c9885);outline-offset:2px}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Plum Surface container with 12px corners.",
+      "html": "<div class=\"ds-panel\"><h3>Am7</h3><p>Root A · intervals 1 b3 5 b7</p></div>",
+      "css": ".ds-panel{background:var(--surface,#271e27);border:1px solid var(--border,#463846);border-radius:12px;padding:24px;color:var(--text,#ecf5ef);font-family:var(--font-body,Merriweather,Georgia,serif)}.ds-panel h3{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:700;margin:0 0 8px}.ds-panel p{margin:0;font-size:.9rem;color:var(--text-muted,#b5bfb8)}"
+    },
+    {
+      "name": "Fretboard Row",
+      "kind": "custom",
+      "refersTo": "fret-dot",
+      "description": "One string: open column, bone nut, fretwood cells, a pressed sage dot.",
+      "html": "<div class=\"ds-fb\"><span class=\"ds-fb-open\">A</span><span class=\"ds-fb-cell\"></span><span class=\"ds-fb-cell is-on\"><i>2</i></span><span class=\"ds-fb-cell\"></span><span class=\"ds-fb-cell\"></span></div>",
+      "css": ".ds-fb{display:grid;grid-template-columns:44px repeat(4,48px);height:38px}.ds-fb-open{display:flex;align-items:center;justify-content:center;font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:700;font-size:.85rem;color:var(--accent,#7c9885);border-right:6px solid #d8d0c4}.ds-fb-cell{position:relative;display:flex;align-items:center;justify-content:center;background:#2b2026;border-right:2px solid #8c8a86}.ds-fb-cell:hover{background:#34282f}.ds-fb-cell::before{content:\"\";position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);background:linear-gradient(#d9d2c3,#9c9484)}.ds-fb-cell i{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:700;font-size:.8rem;background:var(--accent,#7c9885);color:#10130f;box-shadow:0 0 0 3px rgb(124 152 133/.25)}"
+    },
+    {
+      "name": "Song Grid Track",
+      "kind": "custom",
+      "refersTo": "chord-block",
+      "description": "Ruled bar track with chord blocks; one is selected.",
+      "html": "<div class=\"ds-track\"><div class=\"ds-block\" style=\"left:0;width:50%;background:#3f6f5a\">Am7</div><div class=\"ds-block is-selected\" style=\"left:50%;width:25%;background:#6d4f6d\">Dm</div></div>",
+      "css": ".ds-track{position:relative;height:64px;border-radius:6px;background-color:#251c24;background-image:linear-gradient(to right,#8d7f8c 0 2px,transparent 2px),repeating-linear-gradient(to right,#5a4c59 0 1px,transparent 1px 25%),repeating-linear-gradient(to right,#362a35 0 1px,transparent 1px 6.25%);box-shadow:inset -2px 0 0 #8d7f8c}.ds-block{position:absolute;top:6px;bottom:6px;display:flex;align-items:center;padding:0 10px;border-radius:6px;font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:700;font-size:.95rem;color:var(--text,#ecf5ef);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12);cursor:grab}.ds-block.is-selected{box-shadow:0 0 0 2px var(--text,#ecf5ef),0 4px 14px rgb(0 0 0/.4);z-index:2}"
+    },
+    {
+      "name": "Transport Bar",
+      "kind": "custom",
+      "refersTo": "button-play",
+      "description": "Floating sticky transport strip with round sage Play.",
+      "html": "<div class=\"ds-transport\"><button class=\"ds-play\" aria-label=\"Play\">▶</button><button class=\"ds-stop\" aria-label=\"Stop\">■</button><span class=\"ds-pos\">3.2.1</span><button class=\"ds-toggle is-on\">Loop</button></div>",
+      "css": ".ds-transport{display:flex;align-items:center;gap:16px;padding:8px 16px;border:1px solid var(--border,#463846);border-radius:12px;background:rgb(39 30 39/.94);backdrop-filter:blur(6px);box-shadow:0 8px 28px rgb(0 0 0/.45);color:var(--text,#ecf5ef)}.ds-play,.ds-stop{border-radius:50%;padding:0;border:1px solid transparent;cursor:pointer}.ds-play{width:48px;height:48px;background:var(--accent,#7c9885);color:#10130f}.ds-stop{width:40px;height:40px;background:var(--accent-2,#28666e);color:var(--text,#ecf5ef)}.ds-play:hover,.ds-stop:hover{filter:brightness(1.15)}.ds-pos{font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums}.ds-toggle{margin-left:auto;font-family:var(--font-heading,Raleway,system-ui,sans-serif);font-weight:600;font-size:.9rem;color:var(--text,#ecf5ef);background:transparent;border:1px solid var(--border,#463846);border-radius:8px;padding:8px 16px;cursor:pointer}.ds-toggle.is-on{background:var(--accent-2,#28666e);border-color:var(--accent-2,#28666e)}.ds-play:focus-visible,.ds-stop:focus-visible,.ds-toggle:focus-visible{outline:2px solid var(--accent,#7c9885);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Practice Room at Night",
+    "overview": "Gitarin is a dim room after dark with one warm lamp over the fretboard. The walls are deep plum, almost black. The light is a muted sage green, and it lands only where the player's attention belongs: the note under a finger, the chord that is playing, the button that starts sound. Everything else stays in the shadows of the room. The mood is calm, focused and unhurried, made for playing rather than browsing.\n\nThe interface has two layers. The chrome (top bar, panels, buttons, inputs) is quiet and tactile: soft 8px corners, flat fills, nothing to admire. The instrument surfaces are where the richness lives. The fretboard has a bone nut, fret wire, and strings that thicken toward the bass. The song grid is ruled like a score, with bar, beat and sixteenth lines, and its chord blocks carry a palette of muted, dusky colors. Each new screen decides which layer it belongs to and doesn't mix them.\n\nDark mode is the only mode. There is no light theme, now or later.",
+    "keyCharacteristics": [
+      "Near-black plum ground, layered upward in three shades, never toward gray or blue.",
+      "Sage is the \"lit\" color: active, on, playing. Deep teal is the \"action\" color: buttons, selected toggles, inlays.",
+      "Raleway speaks for the instrument (chord names, labels, numbers), Merriweather for explanations.",
+      "Instrument parts are drawn as real materials; the chrome is drawn as little as possible.",
+      "Glow appears only once, as the faint sage halo around the play cursor."
+    ],
+    "rules": [
+      {
+        "name": "The Lamp Rule",
+        "body": "Sage means \"lit\". It marks what is on, active, focused or sounding, and nothing else. A decorative use of sage dilutes the one signal the room has.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dusk Rule",
+        "body": "Chord-block colors stay mid-tone and desaturated, so Mint Chalk text stays readable on every one. A new block color must sit with the existing eight, not stand out from them.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Neon Rule",
+        "body": "No saturated neon accents and no heavy glows. The play cursor's `0 0 8px` sage halo is the most glow the system allows.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "If it is a chord name, a number, a label or a control, it is Raleway. If it is a sentence, it is Merriweather. Never set a chord name in the serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Clock Rule",
+        "body": "Positions, counts and timers use `font-variant-numeric: tabular-nums`, so they don't jitter during playback.",
+        "section": "typography"
+      },
+      {
+        "name": "The Dim Room Rule",
+        "body": "Shadows get darker as an element rises off the page, never lighter or colored. A resting surface never gets a shadow heavier than Ambient.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep Night Plum (#1d161d) as the page ground and layer upward through Plum Surface and Plum Raised.",
+      "**Do** reserve Fretlight Sage for lit, active, focused or sounding states (The Lamp Rule).",
+      "**Do** set chord names, numbers and control labels in Raleway, and sentences in Merriweather.",
+      "**Do** draw instrument parts (fretboard, grid, blocks) as materials, and keep the chrome quiet around them.",
+      "**Do** use the 2px sage `:focus-visible` ring on every interactive element, including fret cells and grid blocks.",
+      "**Do** keep shadows dark, diffuse and in proportion to how high an element sits (The Dim Room Rule)."
+    ],
+    "donts": [
+      "**Don't** add a light mode or a light-themed surface. Gitarin is dark only.",
+      "**Don't** use neon colors, saturated glows or glowing borders. The cursor's 8px sage halo is the ceiling.",
+      "**Don't** put Mint Chalk text on sage fills; text on sage is Sage Ink (#10130f).",
+      "**Don't** add a chord-block color brighter or more saturated than the existing eight.",
+      "**Don't** round the fretboard cells or use the dashed block edge for anything except \"continues on the next row\"."
+    ]
+  }
+}

@@ -1,94 +1,236 @@
-.palette-head {
+/*
+ * Chords strip: one row on wide screens (chips, then the focused chord's shape and tools),
+ * sticky so chords stay in reach while dragging onto later rows. On phones: one sticky row of chips,
+ * with the shape and tools only while a chord is picked up.
+ */
+.palette {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
 }
 
-.palette-head h2 {
-  margin: 0;
+@media (min-width: 900px), (max-width: 640px) {
+  .palette {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background: var(--bg);
+  }
 }
 
-.palette-add {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.palette-empty {
-  margin: 0;
-}
-
-.palette-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.palette-strip {
+  flex: 1 1 420px;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
 }
 
-.palette-chord {
-  position: relative;
-  width: 112px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  border-top: 4px solid var(--chord-color);
-  box-shadow: 0 0 0 1px transparent;
+h2.palette-title {
+  margin: 0;
+  flex: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
-.palette-chord.is-armed {
-  box-shadow: 0 0 0 2px var(--text);
+.palette-empty {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
 }
 
-.palette-pick {
-  width: 100%;
+.palette-scroll {
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: var(--space-2) var(--space-2) var(--space-2);
-  background: transparent;
+  gap: var(--space-3);
+}
+
+.palette-list {
+  flex: 0 1 auto;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+button.palette-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 6px;
+  border-radius: 6px;
+  background: var(--chord-color);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
 
-.palette-pick:hover {
-  filter: none;
-  background: rgb(255 255 255 / 0.03);
+button.palette-pick.is-armed {
+  box-shadow:
+    0 0 0 2px var(--text),
+    0 4px 14px rgb(0 0 0 / 0.4);
+}
+
+.palette-key {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.3);
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: var(--text);
 }
 
 .palette-name {
   margin: 0;
-  font-size: 1.05rem;
-  max-width: 100%;
+  font-size: 1rem;
+  max-width: 10em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.palette-uses {
+/* Shapes view: a diagram over the name, outlined in the chord's color; the number key tucks into the corner. */
+.palette-list.is-shapes button.palette-pick {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  height: auto;
+  padding: 2px 8px 4px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--chord-color);
+}
+
+.palette-list.is-shapes button.palette-pick.is-armed {
+  box-shadow:
+    inset 0 0 0 2px var(--chord-color),
+    0 0 0 2px var(--text),
+    0 4px 14px rgb(0 0 0 / 0.4);
+}
+
+.palette-shape {
+  display: flex;
+}
+
+.palette-list.is-shapes button.palette-pick svg {
+  flex: none;
+}
+
+.palette-list.is-shapes .palette-key {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  font-size: 0.65rem;
+  line-height: 14px;
+  background: var(--chord-color);
+}
+
+.palette-list.is-shapes .palette-name {
+  font-size: 0.8rem;
+  max-width: 7em;
+}
+
+button.palette-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  background: transparent;
+  border-color: var(--border);
+  white-space: nowrap;
+}
+
+button.palette-view-toggle:hover {
+  filter: none;
+  border-color: var(--accent);
+}
+
+button.palette-view-toggle.is-on {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+}
+
+/* Right after the chips on wide screens; on phones the chips' scroller takes the slack and pushes it to the end. */
+.palette-extra {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The focused chord: its shape, how often it's used, and its tools. */
+.palette-detail {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.palette-detail svg {
+  flex: none;
+}
+
+.palette-detail-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 4.5em;
+  line-height: 1.25;
+}
+
+.palette-detail-name {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.palette-uses,
+.palette-armed-note {
   font-family: var(--font-heading);
-  font-size: 0.72rem;
-  font-weight: 400;
+  font-size: 0.75rem;
+}
+
+/* The picked-up chord says what to do next, in place (nothing above the parts shifts). */
+.palette-armed-note {
+  color: var(--accent);
+  white-space: nowrap;
 }
 
 .palette-tools {
   display: flex;
-  justify-content: center;
-  gap: var(--space-2);
-  padding-bottom: var(--space-2);
+  gap: var(--space-1);
 }
 
-.icon-button-sm {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 0.75rem;
+button.tool-button {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.palette-add {
+  flex: none;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: none;
 }
 
 .palette-drag-chip {
@@ -102,4 +244,123 @@
   font-weight: 700;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
   transform: translate(-50%, -120%);
+}
+
+/* Phones: chips scroll sideways in one row instead of wrapping into a tall block. */
+@media (max-width: 640px) {
+  .palette {
+    padding: var(--space-1) 0;
+  }
+
+  .palette-strip {
+    flex-basis: 100%;
+    gap: var(--space-2);
+  }
+
+  /* The chips say what they are; the heading stays for screen readers. */
+  h2.palette-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Chips scroll sideways; finding a chord and help stay put at the end. */
+  .palette-scroll {
+    flex: 1;
+    gap: var(--space-2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    /* Fade the right edge so chords past it read as "more to scroll". */
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .palette-list {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .palette-detail:not(.is-armed) {
+    display: none;
+  }
+
+  .palette-detail.is-armed .palette-uses {
+    display: none;
+  }
+
+  .palette-extra {
+    gap: var(--space-1);
+  }
+
+  .palette-list > li {
+    flex: none;
+  }
+
+  .palette-list.is-shapes button.palette-pick svg {
+    width: 84px;
+    height: auto;
+  }
+
+  .palette-view-label {
+    display: none;
+  }
+
+  /* A sideways swipe scrolls the strip; a drag downwards still picks the chord up. */
+  button.palette-pick {
+    touch-action: pan-x;
+  }
+
+  .palette-detail {
+    flex-basis: 100%;
+    gap: var(--space-2);
+  }
+
+  .palette-detail svg {
+    width: 40px;
+    height: auto;
+  }
+
+  .palette-detail-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .palette-detail .palette-tools {
+    flex: none;
+  }
+}
+
+@media (pointer: coarse) {
+  button.palette-pick {
+    height: 44px;
+    padding-left: 12px;
+  }
+
+  /* Number keys mean nothing without a keyboard. */
+  .palette-key {
+    display: none;
+  }
+
+  /* Shape chips are tall enough already; keep their compact padding. */
+  .palette-list.is-shapes button.palette-pick {
+    height: auto;
+    padding: 2px 8px 4px;
+  }
+
+  button.tool-button,
+  button.palette-view-toggle,
+  .palette-extra button.info-button {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .palette-add {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }

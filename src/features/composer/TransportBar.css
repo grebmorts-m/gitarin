@@ -1,11 +1,12 @@
+/* Floating transport. One row at every width; on phones secondary readouts drop and toggles go icon-only. */
 .transport {
+  flex-wrap: wrap;
   position: sticky;
-  bottom: var(--space-3);
+  bottom: max(var(--space-3), env(safe-area-inset-bottom));
   z-index: 20;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) * 1.5);
@@ -14,14 +15,207 @@
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
 }
 
+.transport button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
 .transport-play {
   width: 48px;
   height: 48px;
   padding: 0;
   border-radius: 50%;
-  font-size: 1.05rem;
+  background: var(--accent-2);
+  color: var(--text);
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.transport-play.is-playing {
   background: var(--accent);
   color: #10130f;
+}
+
+/*
+ * While playing: the shape held now and the next one, above the controls. Now is lit (sage, it's sounding);
+ * next waits dimmed and comes up to full strength in its last beat.
+ */
+.transport-hud {
+  order: -1;
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-1) var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.hud-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.hud-slot svg {
+  flex: none;
+}
+
+.hud-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.hud-label {
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.hud-name {
+  margin: 0;
+  font-size: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-now .hud-name,
+.hud-count {
+  color: var(--accent);
+}
+
+.hud-count {
+  min-width: 1ch;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-pips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* One dot per count-in click; the first is the accented one. */
+.hud-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--text-muted);
+}
+
+.hud-pip.is-accent {
+  width: 10px;
+  height: 10px;
+  margin-top: -1px;
+}
+
+.hud-pip.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* The next chord waits dimmed (shape and name; its label stays readable) and comes up in its last beat. */
+.hud-next svg,
+.hud-next .hud-name {
+  opacity: 0.5;
+  transition: opacity 160ms ease-out;
+}
+
+.hud-next.is-soon svg,
+.hud-next.is-soon .hud-name {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-next svg,
+  .hud-next .hud-name {
+    transition: none;
+  }
+}
+
+/* Wide screens: big enough to read from a music stand's distance, using the bar's width. */
+@media (min-width: 900px) {
+  .transport-hud {
+    gap: var(--space-5);
+    padding: var(--space-2) var(--space-2) var(--space-3);
+  }
+
+  .hud-slot {
+    gap: var(--space-3);
+  }
+
+  .hud-slot svg {
+    width: 80px;
+    height: auto;
+  }
+
+  .hud-name {
+    font-size: 2.5rem;
+    line-height: 1.05;
+  }
+
+  .hud-label {
+    font-size: 0.85rem;
+  }
+
+  .hud-count {
+    font-size: 3rem;
+  }
+}
+
+/* What Undo would undo, said briefly after each edit (the tooltip never shows on touch). */
+.transport-history {
+  position: relative;
+}
+
+.undo-flash {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+  /* Lifted: it floats above the bar for a moment. */
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+  animation: undo-flash 2400ms ease-out both;
+}
+
+@keyframes undo-flash {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-flash {
+    animation: none;
+  }
 }
 
 .transport-stop {
@@ -32,7 +226,9 @@
 }
 
 .transport-part {
-  max-width: 14em;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 16em;
   margin: 0;
   font-size: 1rem;
   white-space: nowrap;
@@ -41,73 +237,125 @@
 }
 
 .transport-position {
-  min-width: 6.5em;
+  flex: none;
+  min-width: 5.5em;
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.transport-bpm {
-  font-size: 0.85rem;
+.transport-history {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+/* Outlined like the toggles beside them, so they read as the controls they are. */
+button.transport-undo {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-color: var(--border);
+  background: transparent;
+}
+
+button.transport-undo:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--border);
 }
 
 .transport-toggles {
   display: flex;
   gap: var(--space-2);
-  margin-left: auto;
 }
 
-.toggle {
+button.toggle {
+  gap: 6px;
+  height: 40px;
   background: transparent;
   border-color: var(--border);
   font-size: 0.9rem;
+  white-space: nowrap;
 }
 
-.toggle:hover {
+button.toggle:hover {
   filter: none;
   border-color: var(--accent);
 }
 
-.toggle.is-on {
+button.toggle.is-on {
   background: var(--accent-2);
   border-color: var(--accent-2);
 }
 
-/* Phones: one compact row, so the bar covers as little of the grid as possible. */
+/* Phones: compact row in the thumb zone. */
 @media (max-width: 640px) {
   .transport {
-    flex-wrap: nowrap;
     gap: var(--space-2);
-    bottom: var(--space-2);
+    bottom: max(var(--space-2), env(safe-area-inset-bottom));
     padding: 6px var(--space-2);
   }
 
   .transport-play {
-    width: 40px;
-    height: 40px;
-    flex: none;
+    width: 44px;
+    height: 44px;
   }
 
-  .transport-stop {
-    width: 34px;
-    height: 34px;
-    flex: none;
+  .transport-stop,
+  button.transport-undo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .transport-history {
+    gap: 0;
+  }
+
+  .transport-toggles {
+    gap: var(--space-1);
+  }
+
+  /*
+   * One row has room for either editing or playing controls. Stopped, Stop does nothing and the position
+   * is always 1.1, so undo and redo take their place; while playing or paused, they step aside.
+   */
+  .transport[data-state='stopped'] .transport-stop,
+  .transport[data-state='stopped'] .transport-position,
+  .transport:not([data-state='stopped']) .transport-history {
+    display: none;
+  }
+
+  .transport:not([data-state='stopped']) .transport-toggles {
+    margin-left: auto;
+  }
+
+  /* No room for the part name beside six controls; the playing row and the part's own card say what plays. */
+  .transport-part {
+    display: none;
+  }
+
+  .transport-hud {
+    gap: var(--space-4);
+  }
+
+  .transport-part {
+    flex: 1 1 0;
   }
 
   .transport-position {
     min-width: 0;
     font-size: 1rem;
-    white-space: nowrap;
   }
 
-  .transport-position .muted,
-  .transport-bpm {
+  button.toggle {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .toggle-label {
     display: none;
-  }
-
-  .toggle {
-    padding: 6px 10px;
-    font-size: 0.85rem;
   }
 }

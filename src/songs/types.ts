@@ -61,4 +61,4 @@ export const LIMITS = {
   maxPartName: 40,
 } as const
 
-export const DEFAULT_PART_NAME = 'Arrangement'
+export const DEFAULT_PART_NAME = 'Part 1'

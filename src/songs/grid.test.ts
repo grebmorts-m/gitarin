@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultLength, describePosition, eventAt, fits, gapAround, minBarsFor, moveEvent, placeEvent, removeEvent, resizeEnd, resizeStart, setStrum, strumOptions, totalSteps } from './grid'
+import { defaultLength, describeLength, snapToBeat, describePosition, eventAt, fits, gapAround, minBarsFor, moveEvent, placeEvent, removeEvent, resizeEnd, resizeStart, setStrum, strumOptions, totalSteps } from './grid'
 import type { ChordEvent } from './types'
 
 const ev = (id: string, start: number, length: number): ChordEvent => ({ id, chordId: 'c', start, length })
@@ -110,9 +110,35 @@ describe('grid', () => {
     expect(defaultLength(events, 3, TOTAL)).toBeNull()
   })
 
+  it('gives a new chord at least one beat when there is room', () => {
+    // Clicked on the last sixteenth of bar 1: runs one beat into bar 2.
+    expect(defaultLength([], 15, TOTAL)).toBe(4)
+    // Only 2 steps free before B (at 16): takes what fits.
+    expect(defaultLength(events, 14, TOTAL)).toBe(2)
+  })
+
+  it('snaps clicks to the beat, but not into the chord before', () => {
+    expect(snapToBeat([], 7, TOTAL)).toBe(4)
+    expect(snapToBeat([], 4, TOTAL)).toBe(4)
+    // A ends at 8; a click at 9 snaps to 8.
+    expect(snapToBeat([ev('A', 0, 9)], 10, TOTAL)).toBe(9)
+    // A taken step is left alone.
+    expect(snapToBeat(events, 3, TOTAL)).toBe(3)
+  })
+
+  it('describes lengths in musical terms', () => {
+    expect(describeLength(16)).toBe('1 bar')
+    expect(describeLength(8)).toBe('2 beats')
+    expect(describeLength(20)).toBe('1 bar and 1 beat')
+    expect(describeLength(6)).toBe('1 beat and 2 sixteenths')
+    expect(describeLength(1)).toBe('1 sixteenth')
+  })
+
   it('describes positions in musical terms', () => {
     expect(describePosition(0)).toBe('bar 1, beat 1')
     expect(describePosition(20)).toBe('bar 2, beat 2')
+    expect(describePosition(22)).toBe('bar 2, beat 2 and')
+    expect(describePosition(21)).toBe('bar 2, beat 2, sixteenth 2')
     expect(describePosition(21)).toBe('bar 2, beat 2, sixteenth 2')
   })
 
