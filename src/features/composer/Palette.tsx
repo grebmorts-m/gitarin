@@ -12,6 +12,8 @@ import './Palette.css'
 interface Props {
   song: Song
   armedId: string | null
+  /** Chord of the placement selected in a part: the detail describes it ahead of the focused chip. */
+  selectedChordId?: string | null
   /** Pointer pressed on a chord: the editor decides whether it's a click (arm) or a drag. */
   onChordPointerDown: (e: ReactPointerEvent, chordId: string) => void
   onArm: (chordId: string | null) => void
@@ -25,14 +27,18 @@ interface Props {
  * The song's chords as a compact strip above the parts. Chips are drag sources and number-key
  * targets; the chord in focus (or armed, or under the pointer) shows its shape and tools in one slot.
  */
-export function Palette({ song, armedId, onChordPointerDown, onArm, onEdit, onRemove, extra }: Props) {
+export function Palette({ song, armedId, selectedChordId = null, onChordPointerDown, onArm, onEdit, onRemove, extra }: Props) {
   // One tab stop for the strip: arrows move between chords.
   const [current, setCurrent] = useState(0)
   const [hovered, setHovered] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const uses = chordUses(song)
   const active = Math.min(current, song.palette.length - 1)
-  const shown = song.palette.find((c) => c.id === hovered) ?? song.palette.find((c) => c.id === armedId) ?? song.palette[active]
+  const shown =
+    song.palette.find((c) => c.id === hovered) ??
+    song.palette.find((c) => c.id === armedId) ??
+    song.palette.find((c) => c.id === selectedChordId) ??
+    song.palette[active]
   const shownIndex = shown ? song.palette.indexOf(shown) : -1
   const shownCount = shown ? (uses.get(shown.id) ?? 0) : 0
 
@@ -132,12 +138,12 @@ export function Palette({ song, armedId, onChordPointerDown, onArm, onEdit, onRe
             </button>
             <button
               type="button"
-              className="secondary tool-button"
-              aria-label={shownCount ? `Remove ${shown.name} and its ${shownCount} placements` : `Remove ${shown.name}`}
-              title={shownCount ? 'Also removes it from the parts; you can undo' : undefined}
+              className="secondary tool-button is-danger"
+              aria-label={shownCount ? `Remove ${shown.name} from the song, with its ${shownCount} placements` : `Remove ${shown.name} from the song`}
+              title={shownCount ? 'Also removes it from every part; you can undo' : undefined}
               onClick={() => onRemove(shown.id)}
             >
-              Remove
+              {shownCount ? `Remove all ${shownCount}` : 'Remove'}
             </button>
           </div>
         </div>

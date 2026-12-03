@@ -121,7 +121,8 @@ interface EditorProps {
   saveError: string | null
 }
 
-type Picker = { mode: 'add'; partId: string; step: number } | { mode: 'edit'; chordId: string }
+/** add: a new chord on an empty beat · replace: a different chord at one placement · edit: a palette shape, everywhere. */
+type Picker = { mode: 'add'; partId: string; step: number } | { mode: 'replace'; partId: string; eventId: string } | { mode: 'edit'; chordId: string }
 
 /** A short message over the transport, optionally with Undo. */
 type Toast = { id: number; message: string; undo: boolean }
@@ -213,6 +214,19 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
     // A chord hidden in a minimized part shouldn't stay selected (arrow keys would move it unseen).
     if (selected?.partId === partId) setSelected(null)
   }
+
+  // The selected chord's options band sticks to the bottom of the screen; keep the chord itself above it.
+  useEffect(() => {
+    if (!selected) return
+    const frame = requestAnimationFrame(() => {
+      const band = document.querySelector(`[data-part-id="${selected.partId}"] .part-foot`)
+      const block = document.querySelector(`[data-part-id="${selected.partId}"] [data-event-id="${selected.eventId}"]`)
+      if (!band || !block) return
+      const overlap = block.getBoundingClientRect().bottom + 8 - band.getBoundingClientRect().top
+      if (overlap > 0) window.scrollBy({ top: overlap, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [selected])
 
   const focusPart = (partId: string) => {
     if (player.getState() === 'stopped') setActivePartId(partId)
@@ -309,6 +323,21 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
     focusPart(partId)
   }
 
+  /** Puts a chord from the picker at one placement, adding it to the palette unless an identical one exists. One undo step. */
+  const addAndReplace = (partId: string, eventId: string, chord: { name: string; frets: Frets }) => {
+    const part = partById(partId)
+    const event = part?.events.find((e) => e.id === eventId)
+    if (!part || !event) return
+    const was = songRef.current.palette.find((c) => c.id === event.chordId)?.name ?? 'chord'
+    const { song: withChord, chord: shape } = addToPalette(songRef.current, chord)
+    if (shape.id === event.chordId) return
+    update((x) => setPartEvents({ ...x, palette: withChord.palette }, partId, part.events.map((e) => (e.id === eventId ? { ...e, chordId: shape.id } : e))))
+    setSelected({ partId, eventId })
+    focusPart(partId)
+    showToast(`Replaced ${was} with ${shape.name}`)
+    announce(`Replaced ${was} with ${shape.name} at ${describePosition(event.start)}`)
+  }
+
   /** The part grid (and step) under a screen point, if any. */
   const gridTarget = (x: number, y: number): { partId: string; step: number } | null => {
     for (const [partId, api] of gridRefs.current) {
@@ -394,6 +423,14 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
   const editing = picker?.mode === 'edit' ? song.palette.find((c) => c.id === picker.chordId) : undefined
   const editingUses = editing ? (chordUses(song).get(editing.id) ?? 0) : 0
   const pickerPart = picker?.mode === 'add' ? song.parts.find((p) => p.id === picker.partId) : undefined
+  const replacing = (() => {
+    if (picker?.mode !== 'replace') return null
+    const i = song.parts.findIndex((p) => p.id === picker.partId)
+    const event = song.parts[i]?.events.find((e) => e.id === picker.eventId)
+    const shape = event && song.palette.find((c) => c.id === event.chordId)
+    if (!event || !shape) return null
+    return { partId: picker.partId, partName: song.parts[i].name.trim() || `Part ${i + 1}`, event, shape, name: shape.name }
+  })()
   const pickerPartIndex = pickerPart ? song.parts.indexOf(pickerPart) : -1
   const canAddPart = song.parts.length < LIMITS.maxParts
 
@@ -435,7 +472,7 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
           })}
         </div>
         <div className="selected-actions">
-          <button type="button" className="link-button" onClick={() => setPicker({ mode: 'edit', chordId: ev.chordId })}>
+          <button type="button" className="link-button" onClick={() => setPicker({ mode: 'replace', partId: part.id, eventId: ev.id })}>
             Change chord
           </button>
           <button
@@ -527,6 +564,7 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
           </button>
         }
         armedId={armedId}
+        selectedChordId={selected ? song.parts.find((p) => p.id === selected.partId)?.events.find((e) => e.id === selected.eventId)?.chordId : null}
         onArm={(chordId) => {
           setArmedId(chordId)
           const chord = song.palette.find((c) => c.id === chordId)
@@ -595,7 +633,11 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
                     update((x) => removePart(x, part.id))
                     showToast(part.events.length ? `Deleted ${name} and its ${part.events.length} chord${part.events.length === 1 ? '' : 's'}` : `Deleted ${name}`)
                   }}
-                  footer={selected?.partId === part.id ? null : partFooter(part)}
+                  footer={(() => {
+                    // The selected chord's options take the footer's place, so nothing above them moves.
+                    const ev = selected?.partId === part.id ? part.events.find((e) => e.id === selected.eventId) : undefined
+                    return ev ? selectedPanel(part, ev) : partFooter(part)
+                  })()}
                 >
                   <SongGrid
                     ref={(api) => {
@@ -614,7 +656,7 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
                       if (id) focusPart(part.id)
                     }}
                     onEventsChange={(events) => setEvents(part.id, events)}
-                    onEditChord={(chordId) => setPicker({ mode: 'edit', chordId })}
+                    onChangeChord={(ev) => setPicker({ mode: 'replace', partId: part.id, eventId: ev.id })}
                     onRemoveEvent={(ev) => removeEvent(part.id, ev)}
                     armedChordId={armedId}
                     onEmptyClick={(step) => {
@@ -636,7 +678,6 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
                       else announce(song.palette.length ? `Chords has ${song.palette.length} chord${song.palette.length === 1 ? '' : 's'}; there is no chord ${index + 1}` : 'This song has no chords yet. Press Enter to find one.')
                     }}
                     onAnnounce={announce}
-                    renderSelected={(ev) => selectedPanel(part, ev)}
                   />
                 </PartSection>
               </div>
@@ -675,6 +716,26 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
           songChords={song.palette}
           onPickExisting={(chordId) => {
             place(picker.partId, chordId, picker.step)
+            setPicker(null)
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
+      {replacing && (
+        <ChordPickerDialog
+          key={replacing.event.id}
+          tuning={song.tuning}
+          title={`Change ${replacing.name}`}
+          subtitle={`${replacing.partName}, ${describePosition(replacing.event.start)}. Only this chord changes.`}
+          initial={replacing.shape}
+          submitLabel={(name) => `Use ${name}`}
+          onSubmit={(chord) => {
+            addAndReplace(replacing.partId, replacing.event.id, chord)
+            setPicker(null)
+          }}
+          songChords={song.palette.filter((c) => c.id !== replacing.event.chordId)}
+          onPickExisting={(chordId) => {
+            replaceChord(replacing.partId, replacing.event.id, chordId)
             setPicker(null)
           }}
           onClose={() => setPicker(null)}

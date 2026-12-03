@@ -1,5 +1,5 @@
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, Ref } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
 import {
   defaultLength,
   describeLength,
@@ -61,8 +61,8 @@ interface Props {
   onEventsChange: (events: ChordEvent[]) => void
   /** A placed chord was removed (× or Delete). */
   onRemoveEvent: (event: ChordEvent) => void
-  /** Double-click (or Enter) on a placed chord: edit its palette chord. */
-  onEditChord?: (chordId: string) => void
+  /** Double-click (or Enter) on a placed chord: change the chord at that placement. */
+  onChangeChord?: (event: ChordEvent) => void
   /** Click on an empty step (already snapped to the beat unless Alt was held). */
   onEmptyClick: (step: number) => void
   /** Enter on an empty step at the keyboard cursor. */
@@ -71,8 +71,6 @@ interface Props {
   onPlaceChord: (index: number, step: number) => void
   /** Something a screen reader should hear (cursor moves, blocked edits). */
   onAnnounce: (message: string) => void
-  /** Controls for the selected chord, shown right under the row it starts in. */
-  renderSelected?: (event: ChordEvent) => ReactNode
   ref?: Ref<GridApi>
 }
 
@@ -95,12 +93,11 @@ export function SongGrid({
   onSelect,
   onEventsChange,
   onRemoveEvent,
-  onEditChord,
+  onChangeChord,
   onEmptyClick,
   onEmptyKey,
   onPlaceChord,
   onAnnounce,
-  renderSelected,
   ref,
 }: Props) {
   // Empty beat under the mouse while a chord is picked up, for the placement preview.
@@ -423,10 +420,10 @@ export function SongGrid({
       setCaret(ev.start)
       onSelect(null)
       wrapRef.current?.focus()
-    } else if (e.key === 'Enter' && onEditChord) {
+    } else if (e.key === 'Enter' && onChangeChord) {
       e.preventDefault()
       e.stopPropagation()
-      onEditChord(ev.chordId)
+      onChangeChord(ev)
     }
   }
 
@@ -503,7 +500,6 @@ export function SongGrid({
       {rows.map((row, r) => {
         const rowEnd = row.start + row.steps
         const caretInRow = !caretEvent && caretAt >= row.start && caretAt < rowEnd
-        const selectedHere = song.events.find((e) => e.id === selectedId && e.start >= row.start && e.start < rowEnd)
         return (
           <div className="grid-row" key={r}>
             <div className="grid-track-wrap" style={{ width: `${(row.bars / barsPerRow) * 100}%` }}>
@@ -580,7 +576,7 @@ export function SongGrid({
                       aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Delete Enter Escape"
                       onPointerDown={(e) => startDrag(e, ev, 'move')}
                       onKeyDown={(e) => onBlockKey(e, ev)}
-                      onDoubleClick={() => onEditChord?.(ev.chordId)}
+                      onDoubleClick={() => onChangeChord?.(ev)}
                       onFocus={() => onSelect(ev.id)}
                     >
                       {isHead && <span className="block-handle block-handle-start" onPointerDown={(e) => startDrag(e, ev, 'start')} aria-hidden="true" />}
@@ -628,7 +624,6 @@ export function SongGrid({
                 />
               </div>
             </div>
-            {selectedHere && renderSelected?.(selectedHere)}
           </div>
         )
       })}

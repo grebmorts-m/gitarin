@@ -144,6 +144,18 @@ button.tool-button {
   font-size: 0.85rem;
 }
 
+/* Removes the chord from the whole song: set apart from Play and Edit, in the error rose. */
+button.tool-button.is-danger {
+  margin-left: var(--space-2);
+  color: #e39aa2;
+  border-color: rgb(227 154 162 / 0.45);
+}
+
+button.tool-button.is-danger:hover {
+  filter: none;
+  border-color: #e39aa2;
+}
+
 .palette-add {
   flex: none;
   font-family: var(--font-heading);

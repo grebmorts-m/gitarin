@@ -306,16 +306,26 @@ button.part-collapse:hover {
   font-size: 0.85rem;
 }
 
-/* The selected chord's options, right under the row it starts in. */
+/*
+ * The selected chord's options take the part footer's place: nothing above them moves when a chord
+ * is selected. The band sticks above the transport, so it stays in reach in a long part.
+ */
+.part-foot:has(.selected-panel) {
+  position: sticky;
+  bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + var(--transport-h, 66px) + var(--space-2));
+  z-index: 4;
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
 .selected-panel {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
 }
 
 .selected-name {
@@ -370,6 +380,29 @@ button.link-button.is-danger {
 
   .part {
     padding-inline: var(--space-2);
+  }
+
+  /* A compact options band: strum chips in one sideways row, actions beside the name, no hint sentence. */
+  .part-foot:has(.selected-panel) {
+    margin-inline: calc(-1 * var(--space-2));
+    padding: var(--space-2);
+  }
+
+  .selected-panel {
+    gap: var(--space-2);
+  }
+
+  .selected-panel .selected-hint,
+  .selected-panel .selected-label {
+    display: none;
+  }
+
+  .selected-panel .strum-choices {
+    order: 3;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   /* One line: collapse, play, name, more. Bar count moves into the ⋯ menu so the name gets the room. */
