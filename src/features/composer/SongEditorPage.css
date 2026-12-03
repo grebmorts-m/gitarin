@@ -158,6 +158,13 @@ html:has(.editor) {
   color: var(--accent);
 }
 
+/* Phones: the sticky chords strip carries the picked-up chord's hint, so it never scrolls away. */
+@media (max-width: 640px) {
+  .armed-hint {
+    display: none;
+  }
+}
+
 button.info-button {
   display: flex;
   align-items: center;

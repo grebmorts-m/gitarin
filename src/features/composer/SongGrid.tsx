@@ -21,6 +21,7 @@ import './SongGrid.css'
 
 /** Narrowest a bar may get before the grid wraps to fewer bars per row. */
 const MIN_BAR_PX = 230
+const PHONE_MIN_BAR_PX = 150
 /** Rows hold 4, 2 or 1 bars, so phrases of 2 and 4 bars line up down the page. */
 const BARS_PER_ROW_STEPS = [4, 2, 1]
 const MAX_BARS_PER_ROW = BARS_PER_ROW_STEPS[0]
@@ -140,7 +141,8 @@ export function SongGrid({
     const el = wrapRef.current
     if (!el) return
     const update = () => {
-      const fit = Math.floor(el.clientWidth / MIN_BAR_PX)
+      // Phones fit two bars a row: a beat is still ~40px wide, and a part needs half the scrolling.
+      const fit = Math.floor(el.clientWidth / (el.clientWidth < 560 ? PHONE_MIN_BAR_PX : MIN_BAR_PX))
       setBarsPerRow(BARS_PER_ROW_STEPS.find((n) => n <= fit) ?? 1)
     }
     update()

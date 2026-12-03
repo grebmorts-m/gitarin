@@ -1,6 +1,7 @@
 /*
  * Chords strip: one row on wide screens (chips, then the focused chord's shape and tools),
- * sticky so chords stay in reach while dragging onto later rows. Two rows on narrow screens.
+ * sticky so chords stay in reach while dragging onto later rows. On phones: one sticky row of chips,
+ * with the shape and tools only while a chord is picked up.
  */
 .palette {
   display: flex;
@@ -11,7 +12,7 @@
   border-bottom: 1px solid var(--border);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 900px), (max-width: 640px) {
   .palette {
     position: sticky;
     top: 0;
@@ -42,8 +43,16 @@ h2.palette-title {
   font-size: 0.9rem;
 }
 
-.palette-list {
+.palette-scroll {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.palette-list {
+  flex: 0 1 auto;
   min-width: 0;
   list-style: none;
   margin: 0;
@@ -129,9 +138,16 @@ button.palette-pick.is-armed {
   font-size: 1rem;
 }
 
-.palette-uses {
+.palette-uses,
+.palette-armed-note {
   font-family: var(--font-heading);
   font-size: 0.75rem;
+}
+
+/* Phones only: the picked-up chord says what to do next (wider screens show it above the parts). */
+.palette-armed-note {
+  display: none;
+  color: var(--accent);
 }
 
 .palette-tools {
@@ -179,18 +195,54 @@ button.tool-button.is-danger:hover {
 
 /* Phones: chips scroll sideways in one row instead of wrapping into a tall block. */
 @media (max-width: 640px) {
+  .palette {
+    padding: var(--space-1) 0;
+  }
+
   .palette-strip {
     flex-basis: 100%;
     gap: var(--space-2);
   }
 
-  .palette-list {
-    flex-wrap: nowrap;
+  /* The chips say what they are; the heading stays for screen readers. */
+  h2.palette-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Chips and the analyzer link scroll sideways together; only help stays put at the end. */
+  .palette-scroll {
+    gap: var(--space-2);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     /* Fade the right edge so chords past it read as "more to scroll". */
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .palette-list {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .palette-add {
+    padding-right: 28px;
+  }
+
+  .palette-detail:not(.is-armed) {
+    display: none;
+  }
+
+  .palette-detail.is-armed .palette-uses {
+    display: none;
+  }
+
+  .palette-armed-note {
+    display: block;
   }
 
   .palette-list > li {
