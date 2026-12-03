@@ -86,10 +86,28 @@
   white-space: nowrap;
 }
 
+.transport-history {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+button.transport-undo {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+button.transport-undo:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--border);
+}
+
 .transport-toggles {
   display: flex;
   gap: var(--space-2);
-  margin-left: auto;
 }
 
 button.toggle {
@@ -131,9 +149,37 @@ button.toggle.is-on {
     height: 44px;
   }
 
-  .transport-stop {
-    width: 40px;
-    height: 40px;
+  .transport-stop,
+  button.transport-undo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .transport-history {
+    gap: 0;
+  }
+
+  .transport-toggles {
+    gap: var(--space-1);
+  }
+
+  /*
+   * One row has room for either editing or playing controls. Stopped, Stop does nothing and the position
+   * is always 1.1, so undo and redo take their place; while playing or paused, they step aside.
+   */
+  .transport[data-state='stopped'] .transport-stop,
+  .transport[data-state='stopped'] .transport-position,
+  .transport:not([data-state='stopped']) .transport-history {
+    display: none;
+  }
+
+  .transport:not([data-state='stopped']) .transport-toggles {
+    margin-left: auto;
+  }
+
+  /* While playing, the sounding chord takes the part name's place: it's the thing to read mid-strum. */
+  .transport[data-state='playing'] .transport-part {
+    display: none;
   }
 
   .transport-part {

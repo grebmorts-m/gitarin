@@ -189,15 +189,51 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
     return () => clearTimeout(t)
   }, [bpmNote])
 
+  /** After undo or redo: select the chord the step brought back or changed; drop a selection that's gone. */
+  const followStep = (before: Song, after: Song) => {
+    let found: { partId: string; eventId: string } | null = null
+    for (const part of after.parts) {
+      const was = before.parts.find((p) => p.id === part.id)
+      if (!was || collapsed.has(part.id)) continue
+      const ev = part.events.find((e) => {
+        const w = was.events.find((x) => x.id === e.id)
+        return !w || w.start !== e.start || w.length !== e.length || w.chordId !== e.chordId || w.strum !== e.strum
+      })
+      if (ev) {
+        found = { partId: part.id, eventId: ev.id }
+        break
+      }
+    }
+    if (found) {
+      const target = found
+      setSelected(target)
+      focusPart(target.partId)
+      // Keyboard users working in the grid land on the chord; a click on the Undo button keeps focus there.
+      const active = document.activeElement
+      if (active === document.body || active?.closest('.song-grid')) {
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-part-id="${target.partId}"] [data-event-id="${target.eventId}"]`)?.focus())
+      }
+    } else if (selected && !after.parts.find((p) => p.id === selected.partId)?.events.some((e) => e.id === selected.eventId)) {
+      setSelected(null)
+    }
+  }
+
   const undo = () => {
-    if (history.undo()) {
-      setToast(null)
-      announce('Undone')
-    } else announce('Nothing to undo')
+    const before = songRef.current
+    const label = history.undoLabel
+    const after = history.undo()
+    if (!after) return announce('Nothing to undo')
+    setToast(null)
+    followStep(before, after)
+    announce(`Undid ${label}`)
   }
   const redo = () => {
-    if (history.redo()) announce('Redone')
-    else announce('Nothing to redo')
+    const before = songRef.current
+    const label = history.redoLabel
+    const after = history.redo()
+    if (!after) return announce('Nothing to redo')
+    followStep(before, after)
+    announce(`Redid ${label}`)
   }
 
   /** Working in a part makes it the one the transport plays, unless something is already playing. */
@@ -701,6 +737,10 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
         onPlay={playActive}
         onLoopChange={setLoop}
         onMetronomeChange={setMetronome}
+        undoLabel={history.undoLabel}
+        redoLabel={history.redoLabel}
+        onUndo={undo}
+        onRedo={redo}
       />
 
       {pickerPart && picker?.mode === 'add' && (

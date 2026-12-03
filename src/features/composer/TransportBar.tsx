@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { player } from '../../audio/player'
 import type { PlayState } from '../../audio/player'
 import { formatPosition } from '../../audio/schedule'
-import { LoopIcon, MetronomeIcon, PauseIcon, PlayIcon, StopIcon } from '../../ui/icons'
+import { LoopIcon, MetronomeIcon, PauseIcon, PlayIcon, RedoIcon, StopIcon, UndoIcon } from '../../ui/icons'
 import './TransportBar.css'
 
 interface Props {
@@ -18,9 +18,18 @@ interface Props {
   onPlay: () => void
   onLoopChange: (loop: boolean) => void
   onMetronomeChange: (metronome: boolean) => void
+  /** What undo and redo would change ("move G"); null when there's nothing to undo or redo. */
+  undoLabel: string | null
+  redoLabel: string | null
+  onUndo: () => void
+  onRedo: () => void
 }
 
-export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, chordAt, onPlay, onLoopChange, onMetronomeChange }: Props) {
+const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+const UNDO_KEY = mac ? '⌘Z' : 'Ctrl+Z'
+const REDO_KEY = mac ? '⇧⌘Z' : 'Ctrl+Y'
+
+export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, chordAt, onPlay, onLoopChange, onMetronomeChange, undoLabel, redoLabel, onUndo, onRedo }: Props) {
   const barRef = useRef<HTMLDivElement>(null)
   const positionRef = useRef<HTMLSpanElement>(null)
   const chordRef = useRef<HTMLSpanElement>(null)
@@ -57,7 +66,7 @@ export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, c
   const playing = state === 'playing'
 
   return (
-    <div className="transport" role="toolbar" aria-label="Playback" ref={barRef}>
+    <div className="transport" role="toolbar" aria-label="Playback" data-state={state} ref={barRef}>
       <button
         type="button"
         className={`transport-play ${playing ? 'is-playing' : ''}`}
@@ -79,6 +88,29 @@ export function TransportBar({ state, bpm, partName, loop, metronome, canPlay, c
         <span className="muted unit">Bar</span> <span ref={positionRef}>1.1</span>
       </span>
       <span className="transport-bpm muted unit">{bpm} BPM · 4/4</span>
+      {/* Always in reach, including on touch screens where there's no keyboard shortcut. */}
+      <div className="transport-history">
+        <button
+          type="button"
+          className="secondary transport-undo"
+          onClick={onUndo}
+          disabled={!undoLabel}
+          aria-label={undoLabel ? `Undo ${undoLabel}` : 'Undo'}
+          title={undoLabel ? `Undo ${undoLabel} (${UNDO_KEY})` : 'Nothing to undo'}
+        >
+          <UndoIcon />
+        </button>
+        <button
+          type="button"
+          className="secondary transport-undo"
+          onClick={onRedo}
+          disabled={!redoLabel}
+          aria-label={redoLabel ? `Redo ${redoLabel}` : 'Redo'}
+          title={redoLabel ? `Redo ${redoLabel} (${REDO_KEY})` : 'Nothing to redo'}
+        >
+          <RedoIcon />
+        </button>
+      </div>
       <div className="transport-toggles">
         <button type="button" className={`toggle ${loop ? 'is-on' : ''}`} aria-pressed={loop} aria-label="Loop" title="Loop" onClick={() => onLoopChange(!loop)}>
           <LoopIcon />

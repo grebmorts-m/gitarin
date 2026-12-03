@@ -40,7 +40,8 @@ function finderFor(frets: Frets, tuning: Tuning): FinderChord | null {
 /** Modal fretboard + chord finder for adding a chord to the grid or editing one. */
 export function ChordPickerDialog({ tuning, title, subtitle, note, initial, submitLabel, onSubmit, onClose, songChords = [], onPickExisting }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [frets, setFrets] = useState<Frets>(initial?.frets ?? MUTED)
+  const [start] = useState<Frets>(() => initial?.frets ?? MUTED)
+  const [frets, setFrets] = useState<Frets>(start)
   const [finder, setFinder] = useState<FinderChord>(() => (initial && finderFor(initial.frets, tuning)) || DEFAULT_FINDER)
   // Start on the chord's current name if it's one of the detected names.
   const [chosen, setChosen] = useState(() => (initial ? Math.max(0, detectChords(initial.frets, tuning).findIndex((m) => m.symbol === initial.name)) : 0))
@@ -76,8 +77,9 @@ export function ChordPickerDialog({ tuning, title, subtitle, note, initial, subm
       // Keep editor shortcuts (Space = play, Esc = deselect) out of the dialog.
       onKeyDown={(e) => e.stopPropagation()}
       onClick={(e) => {
-        // A click on the backdrop lands on the dialog element itself.
-        if (e.target === e.currentTarget) ref.current?.close()
+        // A click on the backdrop lands on the dialog element itself. Once frets are tapped, a stray click
+        // outside shouldn't throw them away: closing then takes × or Esc.
+        if (e.target === e.currentTarget && frets === start) ref.current?.close()
       }}
     >
       <div className="chord-picker-body">
