@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import {
   addPart,
   addToPalette,
@@ -51,7 +51,9 @@ import './SongEditorPage.css'
 
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
 type EditorView = 'parts' | 'lyrics'
-const isView = (v: unknown): v is EditorView => v === 'parts' || v === 'lyrics'
+const isIdList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
+/** How many songs remember being left on their lyrics. */
+const MAX_LYRICS_SONGS = 50
 
 /** Text fields keep the browser's own undo. */
 function isTextField(t: EventTarget | null): boolean {
@@ -171,7 +173,28 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
   const [loop, setLoop] = useLocalStorage('gitarin.player.loop', false, isBool)
   const [metronome, setMetronome] = useLocalStorage('gitarin.player.metronome', false, isBool)
   const [countIn, setCountIn] = useLocalStorage('gitarin.player.countIn', true, isBool)
-  const [view, setView] = useLocalStorage<EditorView>('gitarin.editor.view', 'parts', isView)
+  // A song opens on its parts, unless it was left on its lyrics and has some. Arriving from the
+  // analyzer always shows the parts, where the chord just added is.
+  const location = useLocation()
+  const [lyricsSongs, setLyricsSongs] = useLocalStorage('gitarin.editor.lyricsSongs', [] as string[], isIdList)
+  const [view, setViewState] = useState<EditorView>(() =>
+    (location.state as { view?: EditorView } | null)?.view !== 'parts' && lyricsSongs.includes(song.id) && song.lyrics?.trim() ? 'lyrics' : 'parts',
+  )
+  /** The user switched views here (not on load): an empty lyric sheet takes the caret right away. */
+  const [switchedTo, setSwitchedTo] = useState(false)
+  const setView = (v: EditorView) => {
+    if (v === 'lyrics') {
+      // Nothing on the hidden grid should stay picked up or selected.
+      setArmedId(null)
+      setSelected(null)
+    }
+    setSwitchedTo(true)
+    setViewState(v)
+    setLyricsSongs((ids) => {
+      const rest = ids.filter((x) => x !== song.id)
+      return v === 'lyrics' ? [song.id, ...rest].slice(0, MAX_LYRICS_SONGS) : rest
+    })
+  }
   const playOptions = useMemo<PlayOptions>(() => ({ loop, metronome, countIn }), [loop, metronome, countIn])
   const playable = useMemo(() => playablePart(song, activePart), [song, activePart])
   const canPlay = activePart.events.length > 0 || metronome
@@ -589,6 +612,22 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
     )
   }
 
+  const viewSwitch = (
+    <div className="view-switch" role="group" aria-label="Editor view: parts or lyrics">
+      {(['parts', 'lyrics'] as const).map((v) => (
+        <button key={v} type="button" className={`view-switch-button ${view === v ? 'is-active' : ''}`} aria-pressed={view === v} onClick={() => setView(v)}>
+          {v === 'parts' ? 'Parts' : 'Lyrics'}
+          {v === 'lyrics' && song.lyrics?.trim() && (
+            <>
+              <span className="view-switch-dot" aria-hidden="true" />
+              <span className="sr-only">, has lyrics</span>
+            </>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
     <div className="editor">
       <header className="editor-head">
@@ -639,37 +678,16 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
         </div>
       </header>
 
-      <div className="view-switch" role="group" aria-label="Show">
-        {(['parts', 'lyrics'] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            className={`view-switch-button ${view === v ? 'is-active' : ''}`}
-            aria-pressed={view === v}
-            onClick={() => {
-              if (v === 'lyrics') {
-                // Nothing on the hidden grid should stay picked up or selected.
-                setArmedId(null)
-                setSelected(null)
-              }
-              setView(v)
-            }}
-          >
-            {v === 'parts' ? 'Parts' : 'Lyrics'}
-            {v === 'lyrics' && song.lyrics?.trim() && (
-              <>
-                <span className="view-switch-dot" aria-hidden="true" />
-                <span className="sr-only">, has lyrics</span>
-              </>
-            )}
-          </button>
-        ))}
-      </div>
-
       {view === 'lyrics' ? (
-        <LyricsSheet key={song.id} value={song.lyrics ?? ''} onChange={(lyrics) => update((x) => ({ ...x, lyrics }), { coalesce: 'lyrics' })} />
+        <LyricsSheet
+          leading={viewSwitch}
+          autoFocus={switchedTo}
+          value={song.lyrics ?? ''}
+          onChange={(lyrics, session) => update((x) => ({ ...x, lyrics }), { coalesce: `lyrics-${session}`, session: true })}
+        />
       ) : (
         <>
+          <div className="view-row">{viewSwitch}</div>
           <Palette
             song={song}
             extra={
@@ -815,7 +833,8 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
 
       <TransportBar
         state={playState}
-        partName={activePart.name.trim() || `Part ${song.parts.indexOf(activePart) + 1}`}
+        partName={(view === 'lyrics' ? 'Part: ' : '') + (activePart.name.trim() || `Part ${song.parts.indexOf(activePart) + 1}`)}
+        compactHud={view === 'lyrics'}
         loop={loop}
         metronome={metronome}
         canPlay={canPlay}

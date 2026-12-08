@@ -333,6 +333,14 @@ A floating, sticky control strip at the bottom: translucent Plum Surface with a 
 ### Chords Strip
 Palette chips in a row: Plum-edged pills in the chord's color with the name in Raleway and, on keyboard devices, a Badge Ink number key. A picked-up chip gets a 2px Mint Chalk ring. To the right, "+ Find a chord" (to the analyzer) and the help button; then the detail for the chip in focus, the selected chord or the picked-up one: its diagram, name, use count and Play / Edit. A picked-up chord's detail says what to do next ("Now click a beat", "Now tap a beat") in sage. Removing a chord from the whole song lives in its Edit dialog, never in the strip.
 
+### Lyric Sheet
+
+One plain-text sheet per song, on the editor's Lyrics tab, reached through the Parts | Lyrics segmented switch (outlined, Deep Teal fill on the active side; a small Mint Chalk dot at 70% marks a song that has lyrics). Lyrics never show chords.
+
+- **Read mode** (the default once a song has lyrics): no box. Lines in Merriweather at the reader's chosen size (1–1.75rem, A−/A+, remembered per device), leading 1.75, with a hanging indent so wrapped lines don't read as new ones. A `[Section]` line alone becomes a Raleway 700 uppercase label in Mist Gray (not sage: nothing is lit). Blank lines split stanzas; from 1100px stanzas flow into two columns without breaking. Double-click a line to edit it there.
+- **Edit mode:** a Plum Raised textarea that grows with its text. It shares size, leading and the text's left edge with read mode, so switching only adds or removes the box. The hint below is Body Small in Mist Gray, and turns into a character count near the 20,000 limit.
+- While the Lyrics tab is open the transport names the part ("Part: Verse"), and on phones its Now/Next row shrinks to one line of names.
+
 ## Do's and Don'ts
 
 ### Do:

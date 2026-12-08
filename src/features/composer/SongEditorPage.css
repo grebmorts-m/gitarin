@@ -94,9 +94,13 @@ html:has(.editor) {
 /* Parts */
 
 /* Parts or Lyrics: two buttons joined into one control. */
+.view-row {
+  display: flex;
+}
+
 .view-switch {
   display: inline-flex;
-  align-self: flex-start;
+  flex: none;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
@@ -134,7 +138,8 @@ button.view-switch-button.is-active {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  /* "Has lyrics" is content, not a lit state: Mint Chalk, readable on the teal active tab too. */
+  background: rgb(236 245 239 / 0.7);
 }
 
 @media (pointer: coarse) {

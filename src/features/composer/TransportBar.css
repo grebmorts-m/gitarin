@@ -359,3 +359,30 @@ button.toggle.is-on {
     display: none;
   }
 }
+
+/* Lyrics view on phones: names only, one line, so the bar covers as little of the sheet as possible. */
+@media (max-width: 640px) {
+  .transport.is-compact-hud .transport-hud {
+    gap: var(--space-4);
+    padding-bottom: var(--space-1);
+  }
+
+  .transport.is-compact-hud .hud-slot svg,
+  .transport.is-compact-hud .hud-pips {
+    display: none;
+  }
+
+  .transport.is-compact-hud .hud-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .transport.is-compact-hud .hud-name {
+    font-size: 1.1rem;
+  }
+
+  .transport.is-compact-hud .hud-count {
+    font-size: 1.1rem;
+  }
+}

@@ -81,7 +81,9 @@ export function AddToSong({ name, frets, tuning, targetId, onTargetChange, onUse
       {added && !mismatch && (
         <p className="add-note" role="status">
           {added.existed ? `${added.name} is already in` : `Added ${added.name} to`} “{added.title}”.{' '}
-          <Link to={`/songs/${added.songId}`}>Open song →</Link>
+          <Link to={`/songs/${added.songId}`} state={{ view: 'parts' }}>
+            Open song →
+          </Link>
         </p>
       )}
     </div>
