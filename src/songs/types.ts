@@ -21,12 +21,27 @@ export interface ChordEvent {
 export const STRUM_RATES = [2, 4, 8, 16] as const
 export type StrumRate = (typeof STRUM_RATES)[number]
 
+/**
+ * One melody note, written as guitar tab: a fret on a string. Notes on the same string never
+ * overlap (a string sounds one note at a time); notes on different strings may (double stops).
+ */
+export interface MelodyNote {
+  id: string
+  /** String index into the tuning, 0 = the lowest string (as in `Frets`). */
+  string: number
+  fret: number
+  start: number
+  length: number
+}
+
 /** One arrangement of the song (a verse, a chorus, a lead or rhythm line…), with its own length and chords. */
 export interface Part {
   id: string
   name: string
   bars: number
   events: ChordEvent[]
+  /** The part's melody as tab. Missing in parts saved before melodies, and in parts without one. */
+  notes?: MelodyNote[]
 }
 
 /** All parts share the song's tempo, tuning and chord palette. There is always at least one part. */
@@ -51,6 +66,7 @@ export interface PlayablePart {
   palette: ChordShape[]
   bars: number
   events: ChordEvent[]
+  notes: MelodyNote[]
 }
 
 export const LIMITS = {

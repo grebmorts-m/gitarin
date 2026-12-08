@@ -23,6 +23,20 @@ const brief = (s: PlayablePart, metronome = false) =>
   buildSchedule(s, { metronome }).items.map((i) => `${i.tick / TICKS_PER_STEP}:${i.kind}${i.kind === 'strum' ? `(${i.eventId})` : ''}${i.kind === 'click' && i.accent ? '!' : ''}`)
 
 describe('buildSchedule', () => {
+  it('plucks melody notes and damps a string only where no note follows on it', () => {
+    const s = {
+      ...song(),
+      events: [],
+      notes: [
+        { id: 'n1', string: 5, fret: 0, start: 0, length: 2 },
+        { id: 'n2', string: 5, fret: 1, start: 2, length: 2 },
+        { id: 'n3', string: 4, fret: 3, start: 2, length: 4 },
+      ],
+    }
+    const items = buildSchedule(s).items.map((i) => `${i.tick / TICKS_PER_STEP}:${i.kind}${'string' in i ? i.string : ''}`)
+    expect(items).toEqual(['0:note5', '2:note5', '2:note4', '4:noteRelease5', '6:noteRelease4'])
+  })
+
   it('strums each chord and damps it only where no chord follows directly', () => {
     expect(brief(song())).toEqual(['0:strum(c1)', '8:strum(g1)', '16:release', '20:strum(c2)', '24:release'])
   })

@@ -1,4 +1,4 @@
-import type { ChordEvent, Song } from './types'
+import type { ChordEvent, MelodyNote, Song } from './types'
 
 /**
  * Names an edit as a short verb phrase ("move G", "change tempo"), for undo labels:
@@ -45,6 +45,7 @@ export function describeChange(before: Song, after: Song): string {
     if (was === now) continue
     if (was.name !== now.name) return 'rename part'
     if (was.bars !== now.bars) return 'change bar count'
+    if (was.notes !== now.notes && was.events === now.events) return describeNotes(was.notes ?? [], now.notes ?? [])
     const added = now.events.filter((e) => !was.events.some((w) => w.id === e.id))
     const gone = was.events.filter((e) => !now.events.some((n) => n.id === e.id))
     if (added.length === 1 && gone.length === 0) return `add ${nameIn(after, added[0].chordId)}`
@@ -66,4 +67,24 @@ export function describeChange(before: Song, after: Song): string {
   const fresh = after.palette.find((c) => !before.palette.some((b) => b.id === c.id))
   if (fresh) return `add chord ${fresh.name}`
   return 'edit'
+}
+
+/** Names a melody edit within one part. */
+function describeNotes(was: MelodyNote[], now: MelodyNote[]): string {
+  if (now.length === 0 && was.length > 1) return 'remove melody'
+  const added = now.filter((n) => !was.some((w) => w.id === n.id))
+  const gone = was.filter((w) => !now.some((n) => n.id === w.id))
+  if (added.length === 1 && gone.length === 0) return 'add note'
+  if (gone.length === 1 && added.length === 0) return 'remove note'
+  const changed = now.flatMap((n) => {
+    const w = was.find((x) => x.id === n.id)
+    return w && w !== n ? [[w, n] as const] : []
+  })
+  if (added.length === 0 && gone.length === 0 && changed.length === 1) {
+    const [a, b] = changed[0]
+    if (a.start !== b.start || a.string !== b.string) return 'move note'
+    if (a.fret !== b.fret) return 'change note'
+    if (a.length !== b.length) return 'resize note'
+  }
+  return 'edit melody'
 }

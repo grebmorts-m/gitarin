@@ -1,0 +1,185 @@
+/*
+ * The melody as guitar tab under each grid row: six string lines (high string on top), notes as
+ * fret numbers with a line for how long they ring. Drawn as part of the instrument, like the grid.
+ */
+.tab-lane {
+  --string-h: 14px;
+  position: relative;
+  height: calc(6 * var(--string-h));
+  margin-top: var(--space-2);
+  border-radius: 6px;
+  background-color: #221a21;
+  /* Bar lines and beat ticks, matching the chord track above. */
+  background-image:
+    linear-gradient(to right, #8d7f8c 0 2px, transparent 2px),
+    repeating-linear-gradient(to right, #3a2e39 0 1px, transparent 1px 25%);
+  background-size: calc(100% / var(--bars, 4)) 100%;
+  cursor: cell;
+  touch-action: pan-y;
+}
+
+.tab-lane:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* String names sit in the part's left padding, outside the lane. */
+.tab-names {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-right: 5px;
+  font-family: var(--font-heading);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.tab-names span {
+  height: var(--string-h);
+  line-height: var(--string-h);
+  text-align: right;
+}
+
+.tab-string {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #5a4c59;
+  pointer-events: none;
+}
+
+.tab-note {
+  position: absolute;
+  height: var(--string-h);
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  z-index: 2;
+}
+
+/* How long the note rings: a line along its string. */
+.tab-note::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 1px;
+  top: 50%;
+  height: 3px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: #8d7f8c;
+}
+
+.tab-note.is-continued::before {
+  left: 0;
+}
+
+.tab-fret {
+  position: relative;
+  min-width: calc(var(--string-h) + 2px);
+  height: var(--string-h);
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px #6f6470;
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: var(--string-h);
+  text-align: center;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tab-note:focus {
+  outline: none;
+}
+
+.tab-note.is-selected {
+  touch-action: none;
+  z-index: 3;
+}
+
+.tab-note.is-selected .tab-fret {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.tab-note.is-selected::before {
+  background: var(--text-muted);
+}
+
+/* Sounding (the Lamp Rule): the fret lights in sage. */
+.tab-note.is-sounding .tab-fret {
+  color: #10130f;
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.tab-note.is-sounding::before {
+  background: var(--accent);
+}
+
+.tab-note-end {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -3px;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+/* Keyboard cursor: one step on one string, only while the lane has focus. */
+.tab-caret {
+  position: absolute;
+  height: var(--string-h);
+  min-width: 6px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  pointer-events: none;
+  display: none;
+}
+
+.tab-lane:focus-visible .tab-caret {
+  display: block;
+}
+
+.tab-cursor {
+  display: none;
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  box-shadow: 0 0 8px var(--accent);
+  pointer-events: none;
+  z-index: 4;
+}
+
+@media (pointer: coarse) {
+  .tab-lane {
+    --string-h: 20px;
+  }
+
+  .tab-fret {
+    font-size: 0.8rem;
+  }
+
+  .tab-note-end {
+    right: -8px;
+    width: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tab-note.is-sounding .tab-fret {
+    transition: background-color 80ms ease-out;
+  }
+}

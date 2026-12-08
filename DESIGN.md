@@ -333,6 +333,14 @@ A floating, sticky control strip at the bottom: translucent Plum Surface with a 
 ### Chords Strip
 Palette chips in a row: Plum-edged pills in the chord's color with the name in Raleway and, on keyboard devices, a Badge Ink number key. A picked-up chip gets a 2px Mint Chalk ring. To the right, "+ Find a chord" (to the analyzer) and the help button; then the detail for the chip in focus, the selected chord or the picked-up one: its diagram, name, use count and Play / Edit. A picked-up chord's detail says what to do next ("Now click a beat", "Now tap a beat") in sage. Removing a chord from the whole song lives in its Edit dialog, never in the strip.
 
+### Tab Lane (melody)
+
+A part's melody as guitar tab, drawn under each row of its chord grid and wrapping with it. Opt-in per part: "+ Melody" in the part footer or ⋯ menu; a part with notes always shows it.
+
+- Six 1px string lines on a slightly darker track than the chord grid (high string on top), with the same bar lines and beat ticks. String names (from the song's tuning; the high one lower-case) sit in Raleway 700 Micro, Mist Gray, in the part's left padding.
+- A note is its fret number in Raleway 700, tabular, on a small Plum Raised pill, with a 3px line along the string for how long it rings. Selected: 2px sage ring. Sounding: the pill fills sage with Sage Ink text (the Lamp Rule). The playback cursor crosses the lane.
+- String height 14px, 20px on coarse pointers. The keyboard cursor (one step on one string) shows only while the lane has focus. A selected note's options (fret, Remove, Done) take the part footer's place like a selected chord's.
+
 ### Lyric Sheet
 
 One plain-text sheet per song, on the editor's Lyrics tab, reached through the Parts | Lyrics segmented switch (outlined, Deep Teal fill on the active side; a small Mint Chalk dot at 70% marks a song that has lyrics). Lyrics never show chords.

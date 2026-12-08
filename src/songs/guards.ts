@@ -1,6 +1,6 @@
-import { isFrets, isTuning } from '../theory'
+import { isFrets, isTuning, MAX_FRET } from '../theory'
 import type { ChordShape } from '../theory'
-import type { ChordEvent, Song } from './types'
+import type { ChordEvent, MelodyNote, Song } from './types'
 import { DEFAULT_PART_NAME, LIMITS, STEPS_PER_BAR, STRUM_RATES } from './types'
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
@@ -15,11 +15,28 @@ function isChordEvent(v: unknown): v is ChordEvent {
     (v.strum === undefined || (STRUM_RATES as readonly unknown[]).includes(v.strum))
 }
 
+function isNote(v: unknown): v is MelodyNote {
+  return isObj(v) && typeof v.id === 'string' && isInt(v.string) && v.string >= 0 && v.string <= 5 && isInt(v.fret) && v.fret >= 0 && v.fret <= MAX_FRET &&
+    isInt(v.start) && isInt(v.length) && v.start >= 0 && v.length >= 1
+}
+
+/** Notes inside the part that never overlap on the same string. */
+function notesValid(notes: unknown, total: number): boolean {
+  if (notes === undefined) return true
+  if (!Array.isArray(notes) || !notes.every(isNote)) return false
+  const sorted = [...notes].sort((a, b) => a.string - b.string || a.start - b.start)
+  return sorted.every((n, i) => {
+    const prev = sorted[i - 1]
+    return n.start + n.length <= total && (!prev || prev.string !== n.string || prev.start + prev.length <= n.start)
+  })
+}
+
 function isPart(v: unknown, chordIds: Set<string>): boolean {
   if (!isObj(v) || typeof v.id !== 'string' || typeof v.name !== 'string' || v.name.length > LIMITS.maxPartName) return false
   if (!isInt(v.bars) || v.bars < LIMITS.minBars || v.bars > LIMITS.maxBars) return false
   if (!Array.isArray(v.events) || !v.events.every(isChordEvent)) return false
   const total = v.bars * STEPS_PER_BAR
+  if (!notesValid(v.notes, total)) return false
   const events = [...v.events].sort((a, b) => a.start - b.start)
   return events.every(
     (e, i) => chordIds.has(e.chordId) && e.start + e.length <= total && (i === 0 || events[i - 1].start + events[i - 1].length <= e.start),

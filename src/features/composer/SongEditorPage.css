@@ -687,3 +687,24 @@ button.link-button.is-danger {
     animation: none;
   }
 }
+
+/* "+ Melody" sits at the end of a part's footer line. */
+.part-add-melody {
+  margin-left: auto;
+  padding-left: var(--space-3);
+  white-space: nowrap;
+}
+
+.note-fret {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.note-fret .selected-label {
+  margin-left: 0;
+}
+
+.note-fret select {
+  font-variant-numeric: tabular-nums;
+}

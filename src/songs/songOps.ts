@@ -1,7 +1,7 @@
 import { detectChords, pitchClassesFromFrets, STANDARD_TUNING } from '../theory'
 import type { ChordShape, Frets, Tuning } from '../theory'
-import { minBarsFor } from './grid'
-import type { ChordEvent, Part, PlayablePart, Song } from './types'
+import { minBarsForPart } from './melody'
+import type { ChordEvent, MelodyNote, Part, PlayablePart, Song } from './types'
 import { DEFAULT_PART_NAME, LIMITS } from './types'
 
 export const newId = (): string => crypto.randomUUID()
@@ -28,7 +28,12 @@ export function duplicateSong(song: Song, now = new Date()): Song {
     id: newId(),
     title: `${song.title} (copy)`.slice(0, LIMITS.maxTitle),
     palette: song.palette.map((c) => ({ ...c, id: chordIds.get(c.id)!, frets: [...c.frets] })),
-    parts: song.parts.map((p) => ({ ...p, id: newId(), events: p.events.map((e) => ({ ...e, id: newId(), chordId: chordIds.get(e.chordId)! })) })),
+    parts: song.parts.map((p) => ({
+      ...p,
+      id: newId(),
+      events: p.events.map((e) => ({ ...e, id: newId(), chordId: chordIds.get(e.chordId)! })),
+      ...(p.notes ? { notes: p.notes.map((n) => ({ ...n, id: newId() })) } : {}),
+    })),
     tuning: [...song.tuning],
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
@@ -133,9 +138,22 @@ export function setPartEvents(song: Song, partId: string, events: ChordEvent[]):
   return updatePart(song, partId, (p) => (p.events === events ? p : { ...p, events }))
 }
 
+/** Sets a part's melody; an empty melody is dropped from the part. */
+export function setPartNotes(song: Song, partId: string, notes: MelodyNote[]): Song {
+  return updatePart(song, partId, (p) => {
+    if (p.notes === notes) return p
+    if (notes.length === 0) {
+      if (!p.notes) return p
+      const { notes: _, ...rest } = p
+      return rest
+    }
+    return { ...p, notes }
+  })
+}
+
 export function setPartBars(song: Song, partId: string, bars: number): Song {
   return updatePart(song, partId, (p) => {
-    const clamped = Math.round(Math.min(LIMITS.maxBars, Math.max(minBarsFor(p.events), LIMITS.minBars, bars)))
+    const clamped = Math.round(Math.min(LIMITS.maxBars, Math.max(minBarsForPart(p), LIMITS.minBars, bars)))
     return clamped === p.bars ? p : { ...p, bars: clamped }
   })
 }
@@ -172,6 +190,7 @@ export function duplicatePart(song: Song, partId: string): { song: Song; part: P
     id: newId(),
     name: `${src.name} (copy)`.slice(0, LIMITS.maxPartName),
     events: src.events.map((e) => ({ ...e, id: newId() })),
+    ...(src.notes ? { notes: src.notes.map((n) => ({ ...n, id: newId() })) } : {}),
   }
   const parts = [...song.parts]
   parts.splice(i + 1, 0, part)
@@ -196,7 +215,7 @@ export function movePart(song: Song, partId: string, dir: -1 | 1): Song {
 
 /** One part with the song settings the player needs. */
 export function playablePart(song: Song, part: Part): PlayablePart {
-  return { id: `${song.id}:${part.id}`, bpm: song.bpm, tuning: song.tuning, palette: song.palette, bars: part.bars, events: part.events }
+  return { id: `${song.id}:${part.id}`, bpm: song.bpm, tuning: song.tuning, palette: song.palette, bars: part.bars, events: part.events, notes: part.notes ?? [] }
 }
 
 export function setBpm(song: Song, bpm: number): Song {

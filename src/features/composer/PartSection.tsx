@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LIMITS, minBarsFor } from '../../songs'
+import { LIMITS, minBarsForPart } from '../../songs'
 import { Menu } from '../../ui/Menu'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { PauseIcon, PlayIcon } from '../../ui/icons'
@@ -24,6 +24,8 @@ interface Props {
   onMove: (dir: -1 | 1) => void
   onDuplicate: () => void
   onRemove: () => void
+  /** The part's melody (tab lane): shown or not, how many notes, and the menu actions for it. */
+  melody?: { shown: boolean; notes: number; onAdd: () => void; onRemove: () => void }
   /** The grid. */
   children: ReactNode
   /** Line under the grid (strumming for a selected chord, or a summary). */
@@ -31,8 +33,8 @@ interface Props {
 }
 
 /** One arrangement part: an editable name, its length, part tools and its grid. */
-export function PartSection({ part, index, count, active, canPlay, playing, canAdd, collapsed, onToggleCollapsed, onRename, onBars, onPlay, onMove, onDuplicate, onRemove, children, footer }: Props) {
-  const minBars = minBarsFor(part.events)
+export function PartSection({ part, index, count, active, canPlay, playing, canAdd, collapsed, onToggleCollapsed, onRename, onBars, onPlay, onMove, onDuplicate, onRemove, melody, children, footer }: Props) {
+  const minBars = minBarsForPart(part)
   // Matches the CSS breakpoint that hides the bar stepper.
   const compact = useMediaQuery('(max-width: 640px)')
   const label = part.name.trim() || `Part ${index + 1}`
@@ -85,7 +87,7 @@ export function PartSection({ part, index, count, active, canPlay, playing, canA
             className="secondary stepper"
             aria-label="Remove a bar"
             disabled={part.bars <= minBars}
-            title={part.bars <= minBars ? 'The last bar has chords in it' : 'Remove the last bar'}
+            title={part.bars <= minBars ? 'The last bar has chords or notes in it' : 'Remove the last bar'}
             onClick={() => onBars(part.bars - 1)}
           >
             −
@@ -109,7 +111,14 @@ export function PartSection({ part, index, count, active, canPlay, playing, canA
             ...(compact
               ? [
                   { label: `Add a bar (${part.bars} now)`, onSelect: () => onBars(part.bars + 1), disabled: part.bars >= LIMITS.maxBars, hint: `Parts can have up to ${LIMITS.maxBars} bars` },
-                  { label: 'Remove the last bar', onSelect: () => onBars(part.bars - 1), disabled: part.bars <= minBars, hint: 'The last bar has chords in it' },
+                  { label: 'Remove the last bar', onSelect: () => onBars(part.bars - 1), disabled: part.bars <= minBars, hint: 'The last bar has chords or notes in it' },
+                ]
+              : []),
+            ...(melody
+              ? [
+                  melody.shown
+                    ? { label: melody.notes ? `Remove melody (${melody.notes} note${melody.notes === 1 ? '' : 's'})` : 'Hide melody', onSelect: melody.onRemove, danger: melody.notes > 0 }
+                    : { label: 'Add melody', onSelect: melody.onAdd },
                 ]
               : []),
             { label: 'Duplicate', onSelect: onDuplicate, disabled: !canAdd, hint: `A song can have up to ${LIMITS.maxParts} parts` },

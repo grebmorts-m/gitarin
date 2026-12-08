@@ -1,5 +1,6 @@
 export * from './types'
 export * from './grid'
+export * from './melody'
 export * from './songOps'
 export * from './guards'
 export * from './describeChange'
