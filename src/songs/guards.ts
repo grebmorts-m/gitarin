@@ -36,6 +36,7 @@ export function isSong(v: unknown): v is Song {
   if (!isInt(v.bpm) || v.bpm < LIMITS.minBpm || v.bpm > LIMITS.maxBpm) return false
   if (!isTuning(v.tuning)) return false
   if (typeof v.createdAt !== 'string' || typeof v.updatedAt !== 'string') return false
+  if (v.lyrics !== undefined && (typeof v.lyrics !== 'string' || v.lyrics.length > LIMITS.maxLyrics)) return false
   if (!Array.isArray(v.palette) || !v.palette.every(isChordShape)) return false
   const chordIds = new Set(v.palette.map((c) => c.id))
   if (!Array.isArray(v.parts) || v.parts.length < 1 || v.parts.length > LIMITS.maxParts) return false

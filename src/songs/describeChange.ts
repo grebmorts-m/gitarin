@@ -10,6 +10,7 @@ export function describeChange(before: Song, after: Song): string {
 
   if (before.title !== after.title) return 'rename song'
   if (before.bpm !== after.bpm) return 'change tempo'
+  if ((before.lyrics ?? '') !== (after.lyrics ?? '')) return 'edit lyrics'
   if (JSON.stringify(before.tuning) !== JSON.stringify(after.tuning)) return 'change tuning'
   if (after.parts.length > before.parts.length) {
     // A copy sits right after its source, with the same bars and chords.

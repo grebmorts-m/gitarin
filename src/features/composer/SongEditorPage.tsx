@@ -40,6 +40,7 @@ import { chordColor } from './chordColors'
 import { TransportBar } from './TransportBar'
 import type { ChordsNow } from './TransportBar'
 import { TitleField } from './TitleField'
+import { LyricsSheet } from './LyricsSheet'
 import { ChordPickerDialog } from './ChordPickerDialog'
 import { player } from '../../audio/player'
 import type { PlayOptions } from '../../audio/player'
@@ -49,6 +50,8 @@ import { useSongHistory } from './useSongHistory'
 import './SongEditorPage.css'
 
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
+type EditorView = 'parts' | 'lyrics'
+const isView = (v: unknown): v is EditorView => v === 'parts' || v === 'lyrics'
 
 /** Text fields keep the browser's own undo. */
 function isTextField(t: EventTarget | null): boolean {
@@ -168,6 +171,7 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
   const [loop, setLoop] = useLocalStorage('gitarin.player.loop', false, isBool)
   const [metronome, setMetronome] = useLocalStorage('gitarin.player.metronome', false, isBool)
   const [countIn, setCountIn] = useLocalStorage('gitarin.player.countIn', true, isBool)
+  const [view, setView] = useLocalStorage<EditorView>('gitarin.editor.view', 'parts', isView)
   const playOptions = useMemo<PlayOptions>(() => ({ loop, metronome, countIn }), [loop, metronome, countIn])
   const playable = useMemo(() => playablePart(song, activePart), [song, activePart])
   const canPlay = activePart.events.length > 0 || metronome
@@ -635,146 +639,179 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
         </div>
       </header>
 
-      <Palette
-        song={song}
-        extra={
+      <div className="view-switch" role="group" aria-label="Show">
+        {(['parts', 'lyrics'] as const).map((v) => (
           <button
+            key={v}
             type="button"
-            className="info-button"
-            aria-label="How to edit parts"
-            aria-expanded={helpOpen}
-            aria-controls="grid-help"
-            title="How to edit parts"
-            onClick={() => setHelpOpen((v) => !v)}
+            className={`view-switch-button ${view === v ? 'is-active' : ''}`}
+            aria-pressed={view === v}
+            onClick={() => {
+              if (v === 'lyrics') {
+                // Nothing on the hidden grid should stay picked up or selected.
+                setArmedId(null)
+                setSelected(null)
+              }
+              setView(v)
+            }}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 16v-5" />
-              <path d="M12 8h.01" />
-            </svg>
+            {v === 'parts' ? 'Parts' : 'Lyrics'}
+            {v === 'lyrics' && song.lyrics?.trim() && (
+              <>
+                <span className="view-switch-dot" aria-hidden="true" />
+                <span className="sr-only">, has lyrics</span>
+              </>
+            )}
           </button>
-        }
-        armedId={armedId}
-        selectedChordId={selected ? song.parts.find((p) => p.id === selected.partId)?.events.find((e) => e.id === selected.eventId)?.chordId : null}
-        onArm={(chordId) => {
-          setArmedId(chordId)
-          const chord = song.palette.find((c) => c.id === chordId)
-          if (!chord) return
-          // From the keyboard: go straight to the cursor of the part being worked on.
-          gridRefs.current.get(activePart.id)?.focus()
-          announce(`${chord.name} ready. Move the cursor and press Enter to place it.`)
-        }}
-        onEdit={(chordId) => setPicker({ mode: 'edit', chordId })}
-        onChordPointerDown={onChordPointerDown}
-      />
+        ))}
+      </div>
 
-      <section className="arrangement" aria-label="Parts">
-        {helpOpen && (
-          <dl id="grid-help" className="grid-help">
-            <dt>Add</dt>
-            <dd>Drag a chord from Chords onto a part, or pick a chord and then a beat. Pick an empty beat to find a new chord.</dd>
-            <dt>Change</dt>
-            <dd>Drag a chord to move it, or its edges to make it longer or shorter. Drop a chord from Chords onto one to replace it. Select it to change the chord or how it strums.</dd>
-            <dt>Play</dt>
-            <dd>Space plays the highlighted part. Pick a bar number to play from there. With Count-in on, a bar of clicks comes first, and the bar above Play shows the chord to hold and the one coming next.</dd>
-            <dt className="hint-keys">Keys</dt>
-            <dd className="hint-keys">
-              Arrows move the cursor a beat (Alt: a sixteenth, ↑↓: a bar). Enter selects, 1–9 place a chord, P plays from the cursor. On a selected chord: arrows move it a sixteenth (⌘ or Ctrl: a beat), Shift+arrows move its end, Shift+Alt+arrows its start, 1–9 replace it, Delete removes, Esc goes back to the grid. ⌘Z or Ctrl+Z undoes.
-            </dd>
-          </dl>
-        )}
+      {view === 'lyrics' ? (
+        <LyricsSheet key={song.id} value={song.lyrics ?? ''} onChange={(lyrics) => update((x) => ({ ...x, lyrics }), { coalesce: 'lyrics' })} />
+      ) : (
+        <>
+          <Palette
+            song={song}
+            extra={
+              <button
+                type="button"
+                className="info-button"
+                aria-label="How to edit parts"
+                aria-expanded={helpOpen}
+                aria-controls="grid-help"
+                title="How to edit parts"
+                onClick={() => setHelpOpen((v) => !v)}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 16v-5" />
+                  <path d="M12 8h.01" />
+                </svg>
+              </button>
+            }
+            armedId={armedId}
+            selectedChordId={selected ? song.parts.find((p) => p.id === selected.partId)?.events.find((e) => e.id === selected.eventId)?.chordId : null}
+            onArm={(chordId) => {
+              setArmedId(chordId)
+              const chord = song.palette.find((c) => c.id === chordId)
+              if (!chord) return
+              // From the keyboard: go straight to the cursor of the part being worked on.
+              gridRefs.current.get(activePart.id)?.focus()
+              announce(`${chord.name} ready. Move the cursor and press Enter to place it.`)
+            }}
+            onEdit={(chordId) => setPicker({ mode: 'edit', chordId })}
+            onChordPointerDown={onChordPointerDown}
+          />
 
-        <div className="parts">
-          {song.parts.map((part, i) => {
-            const isActive = part.id === activePart.id
-            return (
-              <div key={part.id} data-part-id={part.id}>
-                <PartSection
-                  part={part}
-                  index={i}
-                  count={song.parts.length}
-                  active={isActive}
-                  canPlay={part.events.length > 0 || metronome}
-                  playing={isActive && playState === 'playing'}
-                  canAdd={canAddPart}
-                  collapsed={collapsed.has(part.id)}
-                  onToggleCollapsed={() => toggleCollapsed(part.id)}
-                  onRename={(name) => update((x) => renamePart(x, part.id, name), { coalesce: `name-${part.id}` })}
-                  onBars={(bars) => update((x) => setPartBars(x, part.id, bars))}
-                  onPlay={() => (isActive && playState === 'playing' ? player.pause() : playPart(part.id))}
-                  onMove={(dir) => update((x) => movePart(x, part.id, dir))}
-                  onDuplicate={() => update((x) => duplicatePart(x, part.id).song)}
-                  onRemove={() => {
-                    const name = part.name.trim() || `Part ${i + 1}`
-                    if (selected?.partId === part.id) setSelected(null)
-                    if (isActive) player.stop()
-                    update((x) => removePart(x, part.id))
-                    showToast(part.events.length ? `Deleted ${name} and its ${part.events.length} chord${part.events.length === 1 ? '' : 's'}` : `Deleted ${name}`)
-                  }}
-                  footer={(() => {
-                    // The selected chord's options take the footer's place, so nothing above them moves.
-                    const ev = selected?.partId === part.id ? part.events.find((e) => e.id === selected.eventId) : undefined
-                    return ev ? selectedPanel(part, ev) : partFooter(part)
-                  })()}
-                >
-                  <SongGrid
-                    ref={(api) => {
-                      if (api) gridRefs.current.set(part.id, api)
-                      else gridRefs.current.delete(part.id)
-                    }}
-                    song={playablePart(song, part)}
-                    label={part.name.trim() || `Part ${i + 1}`}
-                    selectedId={selected?.partId === part.id ? selected.eventId : null}
-                    ghost={ghost?.partId === part.id ? ghost.ghost : null}
-                    cursorPosition={isActive ? player.getPosition : undefined}
-                    playing={isActive && playState === 'playing'}
-                    onSeek={(step) => (isActive && playState === 'playing' ? player.seek(step) : playPart(part.id, step))}
-                    onSelect={(id) => {
-                      setSelected(id ? { partId: part.id, eventId: id } : null)
-                      if (id) focusPart(part.id)
-                    }}
-                    onEventsChange={(events) => setEvents(part.id, events)}
-                    onChangeChord={(ev) => setPicker({ mode: 'replace', partId: part.id, eventId: ev.id })}
-                    onRemoveEvent={(ev) => removeEvent(part.id, ev)}
-                    armedChordId={armedId}
-                    onEmptyClick={(step) => {
-                      // Always the same: place the picked-up chord, or find one for this beat.
-                      focusPart(part.id)
-                      setSelected(null)
-                      if (armedId) place(part.id, armedId, step)
-                      else setPicker({ mode: 'add', partId: part.id, step })
-                    }}
-                    onEmptyKey={(step) => {
-                      focusPart(part.id)
-                      setSelected(null)
-                      if (armedId) place(part.id, armedId, step)
-                      else setPicker({ mode: 'add', partId: part.id, step })
-                    }}
-                    onPlaceChord={(index, step) => {
-                      const chord = song.palette[index]
-                      if (chord) place(part.id, chord.id, step, false)
-                      else announce(song.palette.length ? `Chords has ${song.palette.length} chord${song.palette.length === 1 ? '' : 's'}; there is no chord ${index + 1}` : 'This song has no chords yet. Press Enter to find one.')
-                    }}
-                    onAnnounce={announce}
-                    onRefuse={(text) => showToast(text, false)}
-                    onReplaceWith={(ev, index) => {
-                      const chord = song.palette[index]
-                      if (!chord) announce(`There is no chord ${index + 1} in Chords`)
-                      else if (chord.id === ev.chordId) announce(`Already ${chord.name}`)
-                      else replaceChord(part.id, ev.id, chord.id)
-                    }}
-                    onTouchEdit={() => setTouchLearned(true)}
-                  />
-                </PartSection>
-              </div>
-            )
-          })}
-        </div>
+          <section className="arrangement" aria-label="Parts">
+            {helpOpen && (
+              <dl id="grid-help" className="grid-help">
+                <dt>Add</dt>
+                <dd>Drag a chord from Chords onto a part, or pick a chord and then a beat. Pick an empty beat to find a new chord.</dd>
+                <dt>Change</dt>
+                <dd>Drag a chord to move it, or its edges to make it longer or shorter. Drop a chord from Chords onto one to replace it. Select it to change the chord or how it strums.</dd>
+                <dt>Play</dt>
+                <dd>Space plays the highlighted part. Pick a bar number to play from there. With Count-in on, a bar of clicks comes first, and the bar above Play shows the chord to hold and the one coming next.</dd>
+                <dt className="hint-keys">Keys</dt>
+                <dd className="hint-keys">
+                  Arrows move the cursor a beat (Alt: a sixteenth, ↑↓: a bar). Enter selects, 1–9 place a chord, P plays from the cursor. On a selected chord: arrows move it a sixteenth (⌘ or Ctrl: a beat), Shift+arrows move its end, Shift+Alt+arrows its start, 1–9 replace it, Delete removes, Esc goes back to the grid. ⌘Z or Ctrl+Z undoes.
+                </dd>
+              </dl>
+            )}
 
-        <button type="button" className="secondary add-part" onClick={addNewPart} disabled={!canAddPart} title={canAddPart ? undefined : `A song can have up to ${LIMITS.maxParts} parts`}>
-          + Add part
-        </button>
-      </section>
+            <div className="parts">
+              {song.parts.map((part, i) => {
+                const isActive = part.id === activePart.id
+                return (
+                  <div key={part.id} data-part-id={part.id}>
+                    <PartSection
+                      part={part}
+                      index={i}
+                      count={song.parts.length}
+                      active={isActive}
+                      canPlay={part.events.length > 0 || metronome}
+                      playing={isActive && playState === 'playing'}
+                      canAdd={canAddPart}
+                      collapsed={collapsed.has(part.id)}
+                      onToggleCollapsed={() => toggleCollapsed(part.id)}
+                      onRename={(name) => update((x) => renamePart(x, part.id, name), { coalesce: `name-${part.id}` })}
+                      onBars={(bars) => update((x) => setPartBars(x, part.id, bars))}
+                      onPlay={() => (isActive && playState === 'playing' ? player.pause() : playPart(part.id))}
+                      onMove={(dir) => update((x) => movePart(x, part.id, dir))}
+                      onDuplicate={() => update((x) => duplicatePart(x, part.id).song)}
+                      onRemove={() => {
+                        const name = part.name.trim() || `Part ${i + 1}`
+                        if (selected?.partId === part.id) setSelected(null)
+                        if (isActive) player.stop()
+                        update((x) => removePart(x, part.id))
+                        showToast(part.events.length ? `Deleted ${name} and its ${part.events.length} chord${part.events.length === 1 ? '' : 's'}` : `Deleted ${name}`)
+                      }}
+                      footer={(() => {
+                        // The selected chord's options take the footer's place, so nothing above them moves.
+                        const ev = selected?.partId === part.id ? part.events.find((e) => e.id === selected.eventId) : undefined
+                        return ev ? selectedPanel(part, ev) : partFooter(part)
+                      })()}
+                    >
+                      <SongGrid
+                        ref={(api) => {
+                          if (api) gridRefs.current.set(part.id, api)
+                          else gridRefs.current.delete(part.id)
+                        }}
+                        song={playablePart(song, part)}
+                        label={part.name.trim() || `Part ${i + 1}`}
+                        selectedId={selected?.partId === part.id ? selected.eventId : null}
+                        ghost={ghost?.partId === part.id ? ghost.ghost : null}
+                        cursorPosition={isActive ? player.getPosition : undefined}
+                        playing={isActive && playState === 'playing'}
+                        onSeek={(step) => (isActive && playState === 'playing' ? player.seek(step) : playPart(part.id, step))}
+                        onSelect={(id) => {
+                          setSelected(id ? { partId: part.id, eventId: id } : null)
+                          if (id) focusPart(part.id)
+                        }}
+                        onEventsChange={(events) => setEvents(part.id, events)}
+                        onChangeChord={(ev) => setPicker({ mode: 'replace', partId: part.id, eventId: ev.id })}
+                        onRemoveEvent={(ev) => removeEvent(part.id, ev)}
+                        armedChordId={armedId}
+                        onEmptyClick={(step) => {
+                          // Always the same: place the picked-up chord, or find one for this beat.
+                          focusPart(part.id)
+                          setSelected(null)
+                          if (armedId) place(part.id, armedId, step)
+                          else setPicker({ mode: 'add', partId: part.id, step })
+                        }}
+                        onEmptyKey={(step) => {
+                          focusPart(part.id)
+                          setSelected(null)
+                          if (armedId) place(part.id, armedId, step)
+                          else setPicker({ mode: 'add', partId: part.id, step })
+                        }}
+                        onPlaceChord={(index, step) => {
+                          const chord = song.palette[index]
+                          if (chord) place(part.id, chord.id, step, false)
+                          else announce(song.palette.length ? `Chords has ${song.palette.length} chord${song.palette.length === 1 ? '' : 's'}; there is no chord ${index + 1}` : 'This song has no chords yet. Press Enter to find one.')
+                        }}
+                        onAnnounce={announce}
+                        onRefuse={(text) => showToast(text, false)}
+                        onReplaceWith={(ev, index) => {
+                          const chord = song.palette[index]
+                          if (!chord) announce(`There is no chord ${index + 1} in Chords`)
+                          else if (chord.id === ev.chordId) announce(`Already ${chord.name}`)
+                          else replaceChord(part.id, ev.id, chord.id)
+                        }}
+                        onTouchEdit={() => setTouchLearned(true)}
+                      />
+                    </PartSection>
+                  </div>
+                )
+              })}
+            </div>
+
+            <button type="button" className="secondary add-part" onClick={addNewPart} disabled={!canAddPart} title={canAddPart ? undefined : `A song can have up to ${LIMITS.maxParts} parts`}>
+              + Add part
+            </button>
+          </section>
+        </>
+      )}
 
       <TransportBar
         state={playState}

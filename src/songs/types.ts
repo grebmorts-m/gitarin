@@ -37,6 +37,8 @@ export interface Song {
   tuning: Tuning
   palette: ChordShape[]
   parts: Part[]
+  /** Free-text lyric sheet for the whole song, not tied to bars or parts. Missing in songs saved before lyrics. */
+  lyrics?: string
   createdAt: string
   updatedAt: string
 }
@@ -59,6 +61,7 @@ export const LIMITS = {
   maxTitle: 100,
   maxParts: 32,
   maxPartName: 40,
+  maxLyrics: 20000,
 } as const
 
 export const DEFAULT_PART_NAME = 'Part 1'

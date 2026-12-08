@@ -21,7 +21,14 @@ describe('isSong', () => {
     expect(isSong(withEvents(s, [{ ...ev0(s), strum: 8 }]))).toBe(true)
   })
 
+  it('accepts lyrics, and a song saved before lyrics existed', () => {
+    expect(isSong({ ...valid(), lyrics: '[Verse]\nLa la' })).toBe(true)
+    expect('lyrics' in valid()).toBe(false)
+  })
+
   it.each([
+    ['lyrics not text', (s: S) => ({ ...s, lyrics: 42 })],
+    ['lyrics too long', (s: S) => ({ ...s, lyrics: 'x'.repeat(20001) })],
     ['missing title', (s: S) => ({ ...s, title: undefined })],
     ['bad tuning', (s: S) => ({ ...s, tuning: ['E', 'A'] })],
     ['bpm out of range', (s: S) => ({ ...s, bpm: 1000 })],

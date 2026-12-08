@@ -31,6 +31,7 @@ describe('describeChange', () => {
   it('names song, part and palette edits', () => {
     expect(describeChange(song, { ...song, title: 'U' })).toBe('rename song')
     expect(describeChange(song, setBpm(song, 140))).toBe('change tempo')
+    expect(describeChange(song, { ...song, lyrics: 'La la' })).toBe('edit lyrics')
     expect(describeChange(song, retune(song, TUNING_PRESETS.find((p) => p.id === 'drop-d')!.notes))).toBe('change tuning')
     const two = addPart(song).song
     expect(describeChange(song, two)).toBe('add part')

@@ -93,6 +93,56 @@ html:has(.editor) {
 
 /* Parts */
 
+/* Parts or Lyrics: two buttons joined into one control. */
+.view-switch {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+button.view-switch-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+button.view-switch-button + button.view-switch-button {
+  border-left: 1px solid var(--border);
+}
+
+button.view-switch-button:hover {
+  filter: none;
+  color: var(--text);
+}
+
+button.view-switch-button.is-active {
+  background: var(--accent-2);
+  color: var(--text);
+}
+
+.view-switch-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@media (pointer: coarse) {
+  button.view-switch-button {
+    min-height: 44px;
+  }
+}
+
 .arrangement {
   display: flex;
   flex-direction: column;
