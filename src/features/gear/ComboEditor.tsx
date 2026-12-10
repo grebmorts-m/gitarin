@@ -1,14 +1,12 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { createCombo, GEAR_LIMITS, GEAR_TYPE_LABELS, newComboItem, reconcileItem, removeCombo, saveCombo } from '../../gear'
-import type { Combo, Setting } from '../../gear'
+import { createCombo, GEAR_LIMITS, removeCombo, saveCombo } from '../../gear'
+import type { Combo } from '../../gear'
 import { useGearStore } from '../../storage/gearStoreContext'
 import { useSongStore } from '../../storage/songStoreContext'
-import { Menu } from '../../ui/Menu'
-import { MoreIcon } from '../../ui/icons'
 import { usePageTitle } from '../../ui/usePageTitle'
-import { ControlInput } from './ControlInput'
+import { ChainEditor } from './ChainEditor'
 import { GearStatus } from './GearPage'
 import './GearPage.css'
 
@@ -42,38 +40,10 @@ function ComboForm({ initial, isNew }: { initial: Combo; isNew: boolean }) {
   const { library, update } = useGearStore()
   const { songs } = useSongStore()
   const navigate = useNavigate()
-  const gearById = new Map(library.equipment.map((e) => [e.id, e]))
-  // Gear deleted since this combo was saved drops out; the rest follows its equipment's current controls.
-  const [draft, setDraft] = useState<Combo>(() => ({
-    ...initial,
-    chain: initial.chain.filter((i) => gearById.has(i.equipmentId)).map((i) => reconcileItem(i, gearById.get(i.equipmentId)!)),
-  }))
+  const [draft, setDraft] = useState<Combo>(initial)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const available = library.equipment.filter((e) => !draft.chain.some((i) => i.equipmentId === e.id))
-  const [toAdd, setToAdd] = useState('')
-  const addSelect = useRef<HTMLSelectElement>(null)
-  const pick = available.some((e) => e.id === toAdd) ? toAdd : (available[0]?.id ?? '')
 
-  const setChain = (chain: Combo['chain']) => setDraft((d) => ({ ...d, chain }))
-  const setSetting = (equipmentId: string, controlId: string, value: Setting) =>
-    setDraft((d) => ({
-      ...d,
-      chain: d.chain.map((i) => (i.equipmentId === equipmentId ? { ...i, settings: { ...i.settings, [controlId]: value } } : i)),
-    }))
-  const move = (index: number, by: number) => {
-    const chain = [...draft.chain]
-    const [item] = chain.splice(index, 1)
-    chain.splice(index + by, 0, item)
-    setChain(chain)
-  }
-  const add = () => {
-    const gear = gearById.get(pick)
-    if (!gear) return
-    setChain([...draft.chain, newComboItem(gear)])
-    setToAdd('')
-    addSelect.current?.focus()
-  }
   const toggleSong = (songId: string, on: boolean) =>
     setDraft((d) => ({
       ...d,
@@ -116,87 +86,7 @@ function ComboForm({ initial, isNew }: { initial: Combo; isNew: boolean }) {
           <p className="muted">In the order the signal runs: guitar first, amp last.</p>
         </div>
 
-        {library.equipment.length === 0 ? (
-          <p className="muted">
-            You haven't added any equipment yet. <Link to="/gear/equipment/new">Add equipment</Link> first, then come back to build a combo.
-          </p>
-        ) : (
-          <>
-            {draft.chain.length > 0 && (
-              <ol className="chain-list">
-                {draft.chain.map((item, i) => {
-                  const gear = gearById.get(item.equipmentId)!
-                  return (
-                    <li key={item.equipmentId} className="panel chain-item">
-                      <div className="chain-item-head">
-                        <div>
-                          <h3 className="chain-item-name">{gear.name}</h3>
-                          <p className="gear-card-meta muted">{[gear.maker, GEAR_TYPE_LABELS[gear.type]].filter(Boolean).join(' · ')}</p>
-                        </div>
-                        <Menu
-                          label={`More for ${gear.name}`}
-                          className="row-more"
-                          items={[
-                            {
-                              label: 'Move earlier',
-                              onSelect: () => move(i, -1),
-                              disabled: i === 0,
-                              hint: 'Already first in the chain',
-                            },
-                            {
-                              label: 'Move later',
-                              onSelect: () => move(i, 1),
-                              disabled: i === draft.chain.length - 1,
-                              hint: 'Already last in the chain',
-                            },
-                            {
-                              label: 'Take out of combo',
-                              onSelect: () => setChain(draft.chain.filter((x) => x.equipmentId !== gear.id)),
-                              danger: true,
-                            },
-                          ]}
-                        >
-                          <MoreIcon />
-                        </Menu>
-                      </div>
-                      {gear.controls.length === 0 ? (
-                        <p className="muted chain-no-controls">
-                          No controls. <Link to={`/gear/equipment/${gear.id}`}>Add some</Link>
-                        </p>
-                      ) : (
-                        <div className="control-board">
-                          {gear.controls.map((c) => (
-                            <ControlInput key={c.id} control={c} value={item.settings[c.id]} onChange={(v) => setSetting(gear.id, c.id, v)} />
-                          ))}
-                        </div>
-                      )}
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
-            {available.length > 0 && draft.chain.length < GEAR_LIMITS.maxChain ? (
-              <div className="chain-add">
-                <label className="form-field">
-                  <span className="form-label">{draft.chain.length ? 'Add more gear' : 'Add gear'}</span>
-                  <select ref={addSelect} value={pick} onChange={(e) => setToAdd(e.target.value)}>
-                    {available.map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {e.name}
-                        {e.maker ? ` (${e.maker})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="button" className="secondary" onClick={add}>
-                  Add to chain
-                </button>
-              </div>
-            ) : (
-              draft.chain.length > 0 && <p className="muted">All your equipment is in this combo.</p>
-            )}
-          </>
-        )}
+        <ChainEditor chain={draft.chain} equipment={library.equipment} noun="combo" onChange={(chain) => setDraft((d) => ({ ...d, chain }))} />
       </section>
 
       <fieldset className="combo-songs-field">

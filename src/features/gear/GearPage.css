@@ -385,9 +385,51 @@ a.gear-card-link:hover .gear-card-title,
 .chain-item-head {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-3);
+}
+
+/* Drag handle: a grip at the start of each plate's header. */
+button.chain-grip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 36px;
+  margin-left: -10px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+button.chain-grip:hover {
+  filter: none;
+  color: var(--text);
+}
+
+.chain-item.is-dragging {
+  z-index: 2;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.5);
+  border-color: var(--accent);
+}
+
+.chain-item.is-dragging,
+.chain-item.is-dragging button.chain-grip {
+  cursor: grabbing;
+}
+
+/* The cable to the plate above would trail behind a dragged plate. */
+.chain-item.is-dragging::before {
+  display: none;
+}
+
+.chain-item-title {
+  flex: 1;
+  min-width: 0;
 }
 
 .chain-item-name {
@@ -643,4 +685,103 @@ button.gear-toggle.is-on {
   .song-checks label {
     min-height: 44px;
   }
+}
+
+/* The song editor's Gear tab */
+.song-gear {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.song-gear-section {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 940px;
+}
+
+.song-gear-section .combo-chain-head p {
+  margin: 0;
+}
+
+.song-gear .chain-list {
+  margin: 0;
+}
+
+.setup-actions,
+.setup-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.setup-save .form-field {
+  flex: 0 1 320px;
+}
+
+.setup-save input[type='text'] {
+  width: 100%;
+  height: 40px;
+  line-height: 1.2;
+}
+
+.setup-save input[aria-invalid='true'] {
+  border-color: #e39aa2;
+}
+
+.setup-save-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.setup-note {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.song-gear .chain-add select {
+  height: 40px;
+  width: 100%;
+}
+
+/* Empty gear tab: two ways to start. */
+.gear-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3);
+  max-width: 640px;
+}
+
+button.gear-start-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.5);
+}
+
+button.gear-start-option:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--accent);
+}
+
+.gear-start-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.gear-start-text {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.song-gear form.chain-add .form-field {
+  flex: 0 1 320px;
 }

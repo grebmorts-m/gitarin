@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { createCombo, formatSetting, GEAR_LIMITS, removeCombo, saveCombo } from '../../gear'
+import { createCombo, GEAR_LIMITS, removeCombo, saveCombo } from '../../gear'
 import { useGearStore } from '../../storage/gearStoreContext'
 import { useSongStore } from '../../storage/songStoreContext'
 import { GearStatus } from './GearPage'
+import { ComboSummary } from './ComboSummary'
 
 /** The Combos tab: each saved combination of gear and settings, plus "New combo". */
 export function ComboList() {
@@ -14,7 +15,6 @@ export function ComboList() {
   if (status !== 'ready') return <GearStatus />
 
   const { combos, equipment } = library
-  const gearById = new Map(equipment.map((e) => [e.id, e]))
   const songById = new Map(songs.map((s) => [s.id, s]))
 
   const duplicate = (id: string) =>
@@ -70,26 +70,7 @@ export function ComboList() {
                   {combo.chain.length === 0 ? (
                     <p className="gear-card-meta muted">No gear in this combo yet</p>
                   ) : (
-                    <ol className="combo-summary">
-                      {combo.chain.map((item) => {
-                        const gear = gearById.get(item.equipmentId)
-                        if (!gear) return null
-                        return (
-                          <li key={item.equipmentId}>
-                            <span className="combo-summary-gear">{gear.name}</span>
-                            {gear.controls.length > 0 && (
-                              <span className="combo-summary-settings">
-                                {gear.controls.map((c) => (
-                                  <span key={c.id}>
-                                    {c.label} <b>{formatSetting(c, item.settings[c.id] ?? 0)}</b>
-                                  </span>
-                                ))}
-                              </span>
-                            )}
-                          </li>
-                        )
-                      })}
-                    </ol>
+                    <ComboSummary chain={combo.chain} equipment={equipment} />
                   )}
                   {linked.length > 0 && (
                     <p className="gear-card-meta combo-songs">
@@ -97,7 +78,7 @@ export function ComboList() {
                       {linked.map((s, i) => (
                         <span key={s.id}>
                           {i > 0 && ', '}
-                          <Link to={`/songs/${s.id}`}>{s.title || 'Untitled song'}</Link>
+                          <Link to={`/songs/${s.id}`} state={{ view: 'gear' }}>{s.title || 'Untitled song'}</Link>
                         </span>
                       ))}
                     </p>

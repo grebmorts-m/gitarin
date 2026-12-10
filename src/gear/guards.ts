@@ -24,7 +24,7 @@ export function isEquipment(v: unknown): v is Equipment {
 /** Any value a setting could hold; whether it suits its control is checked by `isValidSetting`. */
 const isSettingValue = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
-function isComboItem(v: unknown): v is ComboItem {
+export function isComboItem(v: unknown): v is ComboItem {
   return isObj(v) && isStr(v.equipmentId) && isObj(v.settings) && Object.values(v.settings).every(isSettingValue)
 }
 

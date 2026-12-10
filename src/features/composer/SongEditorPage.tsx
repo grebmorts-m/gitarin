@@ -39,7 +39,6 @@ import { MAX_FRET } from '../../theory'
 import type { Frets } from '../../theory'
 import { useSongStore } from '../../storage/songStoreContext'
 import { useGearStore } from '../../storage/gearStoreContext'
-import { combosForSong } from '../../gear'
 import { useAuth } from '../../auth/authContext'
 import { TuningPicker } from '../../ui/TuningPicker'
 import { Palette } from './Palette'
@@ -51,6 +50,7 @@ import { TransportBar } from './TransportBar'
 import type { ChordsNow } from './TransportBar'
 import { TitleField } from './TitleField'
 import { LyricsSheet } from './LyricsSheet'
+import { SongGearTab } from '../gear/SongGearTab'
 import { TabLane } from './TabLane'
 import { ChordPickerDialog } from './ChordPickerDialog'
 import { player } from '../../audio/player'
@@ -61,7 +61,7 @@ import { useSongHistory } from './useSongHistory'
 import './SongEditorPage.css'
 
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
-type EditorView = 'parts' | 'lyrics'
+type EditorView = 'parts' | 'lyrics' | 'gear'
 const isIdList = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
 /** How many songs remember being left on their lyrics. */
 const MAX_LYRICS_SONGS = 50
@@ -151,6 +151,7 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
   const { user } = useAuth()
   const history = useSongHistory(song, store)
   const update = history.edit
+  const { library: gearLibrary } = useGearStore()
   const [toast, setToast] = useState<Toast | null>(null)
   // Screen-reader announcements. The counter makes a repeated message read again.
   const [announcement, setAnnouncement] = useState({ text: '', n: 0 })
@@ -194,16 +195,19 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
   const [metronome, setMetronome] = useLocalStorage('gitarin.player.metronome', false, isBool)
   const [countIn, setCountIn] = useLocalStorage('gitarin.player.countIn', true, isBool)
   // A song opens on its parts, unless it was left on its lyrics and has some. Arriving from the
-  // analyzer always shows the parts, where the chord just added is.
+  // analyzer always shows the parts, where the chord just added is; arriving from a combo, its gear.
   const location = useLocation()
   const [lyricsSongs, setLyricsSongs] = useLocalStorage('gitarin.editor.lyricsSongs', [] as string[], isIdList)
-  const [view, setViewState] = useState<EditorView>(() =>
-    (location.state as { view?: EditorView } | null)?.view !== 'parts' && lyricsSongs.includes(song.id) && song.lyrics?.trim() ? 'lyrics' : 'parts',
-  )
+  const [view, setViewState] = useState<EditorView>(() => {
+    const asked = (location.state as { view?: EditorView } | null)?.view
+    // Links from the Gear page open straight on the song's gear.
+    if (asked === 'gear') return 'gear'
+    return asked !== 'parts' && lyricsSongs.includes(song.id) && song.lyrics?.trim() ? 'lyrics' : 'parts'
+  })
   /** The user switched views here (not on load): an empty lyric sheet takes the caret right away. */
   const [switchedTo, setSwitchedTo] = useState(false)
   const setView = (v: EditorView) => {
-    if (v === 'lyrics') {
+    if (v !== 'parts') {
       // Nothing on the hidden grid should stay picked up or selected.
       setArmedId(null)
       setSelected(null)
@@ -720,15 +724,22 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
     )
   }
 
+  const hasGear = (song.gear ?? []).some((i) => gearLibrary.equipment.some((e) => e.id === i.equipmentId))
   const viewSwitch = (
-    <div className="view-switch" role="group" aria-label="Editor view: parts or lyrics">
-      {(['parts', 'lyrics'] as const).map((v) => (
+    <div className="view-switch" role="group" aria-label="Editor view: parts, lyrics or gear">
+      {(['parts', 'lyrics', 'gear'] as const).map((v) => (
         <button key={v} type="button" className={`view-switch-button ${view === v ? 'is-active' : ''}`} aria-pressed={view === v} onClick={() => setView(v)}>
-          {v === 'parts' ? 'Parts' : 'Lyrics'}
+          {v === 'parts' ? 'Parts' : v === 'lyrics' ? 'Lyrics' : 'Gear'}
           {v === 'lyrics' && song.lyrics?.trim() && (
             <>
               <span className="view-switch-dot" aria-hidden="true" />
               <span className="sr-only">, has lyrics</span>
+            </>
+          )}
+          {v === 'gear' && hasGear && (
+            <>
+              <span className="view-switch-dot" aria-hidden="true" />
+              <span className="sr-only">, has gear</span>
             </>
           )}
         </button>
@@ -809,7 +820,6 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
             </p>
           )}
         </div>
-        <SongCombos songId={song.id} />
       </header>
 
       {view === 'lyrics' ? (
@@ -819,6 +829,8 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
           value={song.lyrics ?? ''}
           onChange={(lyrics, session) => update((x) => ({ ...x, lyrics }), { coalesce: `lyrics-${session}`, session: true })}
         />
+      ) : view === 'gear' ? (
+        <SongGearTab song={song} update={update} leading={viewSwitch} />
       ) : (
         <>
           <div className="view-row">{viewSwitch}</div>
@@ -1007,8 +1019,8 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
 
       <TransportBar
         state={playState}
-        partName={(view === 'lyrics' ? 'Part: ' : '') + (activePart.name.trim() || `Part ${song.parts.indexOf(activePart) + 1}`)}
-        compactHud={view === 'lyrics'}
+        partName={(view !== 'parts' ? 'Part: ' : '') + (activePart.name.trim() || `Part ${song.parts.indexOf(activePart) + 1}`)}
+        compactHud={view !== 'parts'}
         loop={loop}
         metronome={metronome}
         canPlay={canPlay}
@@ -1117,19 +1129,3 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
   )
 }
 
-/** The gear combos linked to this song, as links to each one. Nothing when none are linked. */
-function SongCombos({ songId }: { songId: string }) {
-  const { library } = useGearStore()
-  const combos = combosForSong(library, songId)
-  if (combos.length === 0) return null
-  return (
-    <p className="song-combos">
-      <span className="song-combos-label">Gear</span>
-      {combos.map((c) => (
-        <Link key={c.id} to={`/gear/combos/${c.id}`} className="song-combo">
-          {c.name || 'Untitled combo'}
-        </Link>
-      ))}
-    </p>
-  )
-}

@@ -762,34 +762,3 @@ button.link-button.is-danger {
     height: 44px;
   }
 }
-
-/* Gear combos linked to this song (set from the combo's editor on the Gear page). */
-.song-combos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px var(--space-2);
-  margin: var(--space-2) 0 0;
-}
-
-.song-combos-label {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-right: 4px;
-}
-
-a.song-combo {
-  padding: 2px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 0.85rem;
-  color: var(--text);
-  text-decoration: none;
-}
-
-a.song-combo:hover {
-  border-color: var(--accent);
-}

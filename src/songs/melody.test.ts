@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { describeChange } from './describeChange'
 import { isSong } from './guards'
 import { minBarsForPart, moveNote, noteAt, notesCovering, placeNote, removeNote, resizeNoteEnd, setNoteFret, stringNames } from './melody'
-import { createSong, duplicatePart, duplicateSong, playablePart, setMixLevel, setPartBars, setPartNotes } from './songOps'
+import { createSong, duplicatePart, duplicateSong, playablePart, setMixLevel, setPartBars, setPartNotes, setSongGear } from './songOps'
 import type { MelodyNote } from './types'
 
 const n = (id: string, string: number, fret: number, start: number, length = 2): MelodyNote => ({ id, string, fret, start, length })
@@ -117,5 +117,24 @@ describe('song mix', () => {
     expect(playablePart(song, song.parts[0]).mix).toEqual({ chords: 100, melody: 100 })
     expect(describeChange(song, setMixLevel(song, 'chords', 40))).toBe('change chord volume')
     expect(describeChange(song, setMixLevel(song, 'melody', 40))).toBe('change melody volume')
+  })
+})
+
+describe('song gear setup', () => {
+  const song = createSong()
+  const setup = [{ equipmentId: 'drive', settings: { gain: 14.5, voice: 1 } }]
+
+  it('sets and clears the setup, dropping it when empty', () => {
+    const withGear = setSongGear(song, setup)
+    expect(withGear.gear).toEqual(setup)
+    expect('gear' in setSongGear(withGear, [])).toBe(false)
+    expect(setSongGear(song, [])).toBe(song)
+  })
+
+  it('is validated and names its undo step', () => {
+    expect(isSong(setSongGear(song, setup))).toBe(true)
+    expect(isSong({ ...song, gear: [...setup, ...setup] })).toBe(false)
+    expect(isSong({ ...song, gear: [{ equipmentId: 'x', settings: { a: 'loud' } }] })).toBe(false)
+    expect(describeChange(song, setSongGear(song, setup))).toBe('change gear setup')
   })
 })
