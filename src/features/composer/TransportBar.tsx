@@ -43,13 +43,15 @@ interface Props {
   onRedo: () => void
   /** Something else (a toast) is already talking above the bar: skip the undo-label flash. */
   quiet?: boolean
+  /** Text is being read above the bar: on phones the now/next row shrinks to one line of names. */
+  compactHud?: boolean
 }
 
 const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 const UNDO_KEY = mac ? '⌘Z' : 'Ctrl+Z'
 const REDO_KEY = mac ? '⇧⌘Z' : 'Ctrl+Y'
 
-export function TransportBar({ state, partName, loop, metronome, canPlay, chordsAt, countIn, onCountInChange, onPlay, onLoopChange, onMetronomeChange, undoLabel, redoLabel, onUndo, onRedo, quiet = false }: Props) {
+export function TransportBar({ state, partName, loop, metronome, canPlay, chordsAt, countIn, onCountInChange, onPlay, onLoopChange, onMetronomeChange, undoLabel, redoLabel, onUndo, onRedo, quiet = false, compactHud = false }: Props) {
   const barRef = useRef<HTMLDivElement>(null)
   const positionRef = useRef<HTMLSpanElement>(null)
   const [hud, setHud] = useState<Hud | null>(null)
@@ -111,7 +113,7 @@ export function TransportBar({ state, partName, loop, metronome, canPlay, chords
   const playing = state === 'playing'
 
   return (
-    <div className="transport" role="toolbar" aria-label="Playback" data-state={state} ref={barRef}>
+    <div className={`transport ${compactHud ? 'is-compact-hud' : ''}`} role="toolbar" aria-label="Playback" data-state={state} ref={barRef}>
       {/* What to hold now and what to change to next, readable from arm's length with a guitar on. */}
       {hud && (
         <div className="transport-hud" aria-hidden="true">

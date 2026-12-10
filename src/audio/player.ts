@@ -1,6 +1,6 @@
 import type { PlayablePart } from '../songs'
 import { totalSteps } from '../songs'
-import { clickAt, getRig, releaseAt, strumAt } from './guitar'
+import { clickAt, getRig, pluckAt, releaseAllAt, releaseAt, releaseLeadAt, setMix, strumAt } from './guitar'
 import type { Rig } from './guitar'
 import { buildSchedule, eventCovering, PPQ, TICKS_PER_STEP } from './schedule'
 
@@ -88,6 +88,7 @@ class Player {
       const covering = eventCovering(song, step)
       const shape = covering && song.palette.find((c) => c.id === covering.chordId)
       if (covering && shape) strumAt(rig, shape.frets, song.tuning, time, { ring: this.stepsToSeconds(covering.start + covering.length - step) })
+      this.pluckCovering(step, time)
       transport.start(time, `${transport.ticks}i`)
     }
 
@@ -117,7 +118,7 @@ class Player {
       return
     }
     Tone.getTransport().pause()
-    releaseAt(this.rig, Tone.now())
+    releaseAllAt(this.rig, Tone.now())
     this.setState('paused')
   }
 
@@ -129,7 +130,7 @@ class Player {
     const transport = Tone.getTransport()
     transport.stop()
     transport.ticks = 0
-    releaseAt(this.rig, Tone.now())
+    releaseAllAt(this.rig, Tone.now())
     this.setState('stopped')
   }
 
@@ -142,11 +143,21 @@ class Player {
     const clamped = Math.max(0, Math.min(max, Math.floor(step)))
     transport.ticks = clamped * TICKS_PER_STEP
     if (this.state === 'stopped') this.setState('paused')
-    releaseAt(this.rig, Tone.now())
+    releaseAllAt(this.rig, Tone.now())
     if (this.state === 'playing' && this.countInEnd == null) {
       const ev = this.song.events.find((e) => clamped >= e.start && clamped < e.start + e.length)
       const shape = ev && this.song.palette.find((c) => c.id === ev.chordId)
       if (ev && shape) strumAt(this.rig, shape.frets, this.song.tuning, Tone.now(), { ring: this.stepsToSeconds(ev.start + ev.length - clamped) })
+      this.pluckCovering(clamped, Tone.now(), true)
+    }
+  }
+
+  /** Resuming or seeking into held melody notes: pluck them so they aren't silent until the next one. */
+  private pluckCovering(step: number, time: number, includeStarts = false): void {
+    if (!this.rig || !this.song) return
+    for (const n of this.song.notes) {
+      const inside = includeStarts ? step >= n.start : step > n.start
+      if (inside && step < n.start + n.length) pluckAt(this.rig, n.string, n.fret, this.song.tuning, time, this.stepsToSeconds(n.start + n.length - step))
     }
   }
 
@@ -160,6 +171,7 @@ class Player {
     const { Tone } = this.rig
     const transport = Tone.getTransport()
     transport.bpm.value = song.bpm
+    setMix(this.rig, song.mix)
     this.reschedule()
     // The song may have become shorter than the current position.
     const end = totalSteps(song.bars) * TICKS_PER_STEP
@@ -187,6 +199,8 @@ class Player {
       transport.schedule((time) => {
         if (item.kind === 'strum') strumAt(rig, item.frets, song.tuning, time, { ring: this.stepsToSeconds(item.length / TICKS_PER_STEP) })
         else if (item.kind === 'release') releaseAt(rig, time)
+        else if (item.kind === 'note') pluckAt(rig, item.string, item.fret, song.tuning, time, this.stepsToSeconds(item.length / TICKS_PER_STEP))
+        else if (item.kind === 'noteRelease') releaseLeadAt(rig, time, item.string)
         else clickAt(rig, time, item.accent)
       }, `${item.tick}i`)
     }
@@ -197,6 +211,7 @@ class Player {
     if (this.options.loop) {
       // The loop end is exclusive, so a chord damped exactly at the end would ring into the next pass.
       if (items.some((i) => i.kind === 'release' && i.tick === endTick)) transport.schedule((time) => releaseAt(rig, time), 0)
+      for (const i of items) if (i.kind === 'noteRelease' && i.tick === endTick) transport.schedule((time) => releaseLeadAt(rig, time, i.string), 0)
     } else {
       transport.schedule((time) => {
         Tone.getDraw().schedule(() => this.stop(), time)

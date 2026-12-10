@@ -330,8 +330,30 @@ A floating, sticky control strip at the bottom: translucent Plum Surface with a 
 
 **Now/Next row** (while playing or paused): the chord held now (diagram plus name in sage: it's sounding) and the next chord (diagram plus name dimmed to 50%, its "Next in N beats" label at full Mist Gray), coming up to full strength in its last beat ("Next beat"). Diagrams are 40px on phones and 80px from 900px, names Title Large (1.5rem) on phones and 2.5rem wide. During the count-in the Now slot shows the count (Raleway 800) and four beat dots, the first slightly larger for the accented click, filling sage as they sound; the Next slot shows the first chord.
 
+### Song Volume
+
+In the song toolbar after Tempo: "Volume", then a Chords and a Melody slider (0–100 % in 5 % steps, native range input with Deep Teal `accent-color`, 96px), each with a Raleway label and a tabular percent readout in Mist Gray ("Off" at 0). The levels belong to the song and apply to every part. The Melody slider dims to 60 % while no part has a melody. On phones the sliders take their own line.
+
 ### Chords Strip
 Palette chips in a row: Plum-edged pills in the chord's color with the name in Raleway and, on keyboard devices, a Badge Ink number key. A picked-up chip gets a 2px Mint Chalk ring. To the right, "+ Find a chord" (to the analyzer) and the help button; then the detail for the chip in focus, the selected chord or the picked-up one: its diagram, name, use count and Play / Edit. A picked-up chord's detail says what to do next ("Now click a beat", "Now tap a beat") in sage. Removing a chord from the whole song lives in its Edit dialog, never in the strip.
+
+A **Shapes** toggle (remembered per device) turns the chips into outlined cards in the chord's color, each with a 108px diagram over its name (1rem). Chip diagrams print each string's fret under it instead of the usual markers: fretted strings in Raleway 700 Mint Chalk, open 0 in sage, muted × in the mute red, with lining tabular figures. No ○/× above the nut and no side fret number; muted strings are drawn fainter.
+
+### Tab Lane (melody)
+
+A part's melody as guitar tab, drawn under each row of its chord grid and wrapping with it. Opt-in per part: "+ Melody" in the part footer or ⋯ menu; a part with notes always shows it.
+
+- Six 1px string lines on a slightly darker track than the chord grid (high string on top), with the same bar lines and beat ticks. String names (from the song's tuning; the high one lower-case) sit in Raleway 700 Micro, Mist Gray, in the part's left padding.
+- A note is its fret number in Raleway 700, tabular, on a small Plum Raised pill, with a 3px line along the string for how long it rings. Selected: 2px sage ring. Sounding: the pill fills sage with Sage Ink text (the Lamp Rule). The playback cursor crosses the lane.
+- String height 14px, 20px on coarse pointers. The keyboard cursor (one step on one string) shows only while the lane has focus. A selected note's options (fret, Remove, Done) take the part footer's place like a selected chord's.
+
+### Lyric Sheet
+
+One plain-text sheet per song, on the editor's Lyrics tab, reached through the Parts | Lyrics segmented switch (outlined, Deep Teal fill on the active side; a small Mint Chalk dot at 70% marks a song that has lyrics). Lyrics never show chords.
+
+- **Read mode** (the default once a song has lyrics): no box. Lines in Merriweather at the reader's chosen size (1–1.75rem, A−/A+, remembered per device), leading 1.75, with a hanging indent so wrapped lines don't read as new ones. A `[Section]` line alone becomes a Raleway 700 uppercase label in Mist Gray (not sage: nothing is lit). Blank lines split stanzas; from 1100px stanzas flow into two columns without breaking. Double-click a line to edit it there.
+- **Edit mode:** a Plum Raised textarea that grows with its text. It shares size, leading and the text's left edge with read mode, so switching only adds or removes the box. The hint below is Body Small in Mist Gray, and turns into a character count near the 20,000 limit.
+- While the Lyrics tab is open the transport names the part ("Part: Verse"), and on phones its Now/Next row shrinks to one line of names.
 
 ## Do's and Don'ts
 

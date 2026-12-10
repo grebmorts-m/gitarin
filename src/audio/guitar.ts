@@ -1,4 +1,4 @@
-import type { PluckSynth, Synth } from 'tone'
+import type { PluckSynth, Synth, Volume } from 'tone'
 import { fretsToMidi } from '../theory/notes'
 import type { Frets, Tuning } from '../theory/types'
 import { playThroughSilentSwitch } from './unmuteIos'
@@ -9,6 +9,11 @@ export interface Rig {
   Tone: ToneModule
   /** One Karplus-Strong voice per string, so strings ring independently like a real guitar. */
   strings: PluckSynth[]
+  /** A second guitar for the melody, so lead notes never cut the chord's strings short. */
+  lead: PluckSynth[]
+  /** Each guitar's level stage, for the song's mix. */
+  chordVolume: Volume
+  leadVolume: Volume
   /** Short blip for the metronome. */
   click: Synth
 }
@@ -71,6 +76,17 @@ export const SOUND: GuitarSound = {
   minRing: 2,
 }
 
+/** The melody guitar: picked a little harder and brighter, nearer the middle, so it sits on top of the chords. */
+export const LEAD_SOUND: GuitarSound = {
+  ...SOUND,
+  attackNoise: 1.2,
+  dampening: 2600,
+  brightness: 4200,
+  width: 0.12,
+  humanize: 1,
+  volume: -5,
+}
+
 /** Highest string feedback; closer to 1 risks a string that never dies away. */
 const MAX_RESONANCE = 0.998
 
@@ -87,19 +103,35 @@ export function resonanceFor(freq: number, ringSeconds: number, sound: GuitarSou
   return Math.min(MAX_RESONANCE, Math.max(sound.resonance, g))
 }
 
-/** Builds six string voices (and their effects) into Tone's current context. */
-export function buildStrings(Tone: ToneModule, sound: GuitarSound = SOUND): PluckSynth[] {
+/** Builds six string voices (and their effects) into Tone's current context, with the level stage they share. */
+export function buildStrings(Tone: ToneModule, sound: GuitarSound = SOUND): { strings: PluckSynth[]; volume: Volume } {
   const reverb = new Tone.Freeverb({ roomSize: 0.45, dampening: 2500, wet: sound.reverb }).toDestination()
   const tone = new Tone.Filter({ frequency: sound.brightness, type: 'lowpass', rolloff: -12 }).connect(reverb)
   const jangle = new Tone.Filter({ frequency: 2500, type: 'peaking', Q: 0.9, gain: sound.jangle }).connect(tone)
   const bodyMid = new Tone.Filter({ frequency: 200, type: 'peaking', Q: 1.2, gain: sound.bodyMid }).connect(jangle)
   const bodyLow = new Tone.Filter({ frequency: 100, type: 'peaking', Q: 1.4, gain: sound.bodyLow }).connect(bodyMid)
   const volume = new Tone.Volume(sound.volume).connect(bodyLow)
-  return Array.from({ length: 6 }, (_, i) => {
+  const strings = Array.from({ length: 6 }, (_, i) => {
     // Low strings slightly left, high strings slightly right, as if sitting in front of the player.
     const panner = new Tone.Panner(((i / 5) * 2 - 1) * sound.width).connect(volume)
     return new Tone.PluckSynth({ attackNoise: sound.attackNoise, dampening: sound.dampening, resonance: sound.resonance, release: 0.6 }).connect(panner)
   })
+  return { strings, volume }
+}
+
+/**
+ * A song-mix level (0–100 %) as the guitar's output in dB: 100 % is the sound's own level, lower
+ * levels follow a loudness curve so the slider feels even, and 0 % is silent.
+ */
+export function levelToDb(base: number, level: number): number {
+  if (level <= 0) return -Infinity
+  return base + 40 * Math.log10(Math.min(100, level) / 100)
+}
+
+/** Applies the song's mix to both guitars. */
+export function setMix(rig: Rig, mix: { chords: number; melody: number }): void {
+  rig.chordVolume.volume.value = levelToDb(SOUND.volume, mix.chords)
+  rig.leadVolume.volume.value = levelToDb(LEAD_SOUND.volume, mix.melody)
 }
 
 let rigPromise: Promise<Rig> | null = null
@@ -115,13 +147,14 @@ export function getRig(): Promise<Rig> {
     rigPromise = (async () => {
       const Tone = await import('tone')
       await Tone.start()
-      const strings = buildStrings(Tone)
+      const chords = buildStrings(Tone)
+      const melody = buildStrings(Tone, LEAD_SOUND)
       const click = new Tone.Synth({
         oscillator: { type: 'triangle' },
         envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 },
         volume: -10,
       }).toDestination()
-      return { Tone, strings, click }
+      return { Tone, strings: chords.strings, lead: melody.strings, chordVolume: chords.volume, leadVolume: melody.volume, click }
     })()
     rigPromise.catch(() => {
       rigPromise = null
@@ -174,9 +207,39 @@ export function strumAt(rig: Rig, frets: Frets, tuning: Tuning, time: number, op
   }
 }
 
-/** Damps every string at an exact audio time. */
+/** Damps every chord string at an exact audio time (the melody guitar keeps ringing). */
 export function releaseAt(rig: Rig, time: number): void {
   for (const s of rig.strings) s.triggerRelease(time)
+}
+
+/** Plucks one melody note (a fret on a string) on the lead guitar at an exact audio time. */
+export function pluckAt(rig: Rig, string: number, fret: number, tuning: Tuning, time: number, ring?: number): void {
+  const synth = rig.lead[string]
+  const frets: Frets = [null, null, null, null, null, null]
+  frets[string] = fret
+  const m = fretsToMidi(frets, tuning)[string]
+  if (!synth || m == null) return
+  const freq = rig.Tone.Frequency(m, 'midi').toFrequency()
+  synth.resonance = ring != null ? resonanceFor(freq, ring, LEAD_SOUND) : LEAD_SOUND.resonance
+  synth.volume.setValueAtTime(-Math.random() * LEAD_SOUND.humanize, time)
+  synth.triggerAttack(freq, time)
+}
+
+/** Damps melody strings at an exact audio time: one string, or all of them. */
+export function releaseLeadAt(rig: Rig, time: number, string?: number): void {
+  for (const [i, s] of rig.lead.entries()) if (string == null || i === string) s.triggerRelease(time)
+}
+
+/** Damps both guitars. */
+export function releaseAllAt(rig: Rig, time: number): void {
+  releaseAt(rig, time)
+  releaseLeadAt(rig, time)
+}
+
+/** Plucks one melody note now, to hear it while writing (loads audio on first use). */
+export async function pluck(string: number, fret: number, tuning: Tuning): Promise<void> {
+  const rig = await getRig()
+  pluckAt(rig, string, fret, tuning, rig.Tone.now() + 0.02)
 }
 
 /** A metronome click; beat 1 of each bar is higher. */
@@ -194,5 +257,5 @@ export async function strum(frets: Frets, tuning: Tuning, options: StrumOptions 
 export async function silence(): Promise<void> {
   if (!rigPromise) return
   const rig = await rigPromise
-  releaseAt(rig, rig.Tone.now())
+  releaseAllAt(rig, rig.Tone.now())
 }

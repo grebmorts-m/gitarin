@@ -93,6 +93,61 @@ html:has(.editor) {
 
 /* Parts */
 
+/* Parts or Lyrics: two buttons joined into one control. */
+.view-row {
+  display: flex;
+}
+
+.view-switch {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+button.view-switch-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+button.view-switch-button + button.view-switch-button {
+  border-left: 1px solid var(--border);
+}
+
+button.view-switch-button:hover {
+  filter: none;
+  color: var(--text);
+}
+
+button.view-switch-button.is-active {
+  background: var(--accent-2);
+  color: var(--text);
+}
+
+.view-switch-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  /* "Has lyrics" is content, not a lit state: Mint Chalk, readable on the teal active tab too. */
+  background: rgb(236 245 239 / 0.7);
+}
+
+@media (pointer: coarse) {
+  button.view-switch-button {
+    min-height: 44px;
+  }
+}
+
 .arrangement {
   display: flex;
   flex-direction: column;
@@ -630,5 +685,80 @@ button.link-button.is-danger {
 @media (prefers-reduced-motion: reduce) {
   .sk {
     animation: none;
+  }
+}
+
+/* "+ Melody" sits at the end of a part's footer line. */
+.part-add-melody {
+  margin-left: auto;
+  padding-left: var(--space-3);
+  white-space: nowrap;
+}
+
+.note-fret {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.note-fret .selected-label {
+  margin-left: 0;
+}
+
+.note-fret select {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Song-wide volume for chords and melody, next to the tempo. */
+.mix-field {
+  gap: var(--space-3);
+}
+
+.mix-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mix-label {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.mix-control input[type='range'] {
+  width: 96px;
+  accent-color: var(--accent-2);
+  cursor: pointer;
+}
+
+.mix-value {
+  min-width: 3.2em;
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* Melody level with no melody anywhere: still settable, just quiet. */
+.mix-control.is-idle {
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .mix-field {
+    flex-basis: 100%;
+    gap: var(--space-2) var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .mix-control input[type='range'] {
+    width: 88px;
+  }
+}
+
+@media (pointer: coarse) {
+  .mix-control input[type='range'] {
+    height: 44px;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, Ref } from 'react'
 import {
   defaultLength,
   describeLength,
@@ -27,6 +27,14 @@ const BARS_PER_ROW_STEPS = [4, 2, 1]
 const MAX_BARS_PER_ROW = BARS_PER_ROW_STEPS[0]
 /** Pointer travel (px) before a press becomes a drag. */
 const DRAG_THRESHOLD = 4
+
+/** One wrapped row of the grid: which steps and bars it shows. */
+export interface GridRow {
+  start: number
+  steps: number
+  bars: number
+  firstBar: number
+}
 
 export interface GridApi {
   /** The sixteenth step under a screen point, or null when outside the grid. */
@@ -78,6 +86,8 @@ interface Props {
   onReplaceWith?: (event: ChordEvent, index: number) => void
   /** A chord was moved or resized by touch (the touch hint has done its job). */
   onTouchEdit?: () => void
+  /** Extra content under each row's chord track (the melody's tab lane), wrapping with the grid. */
+  renderLane?: (row: GridRow, index: number) => ReactNode
   ref?: Ref<GridApi>
 }
 
@@ -108,6 +118,7 @@ export function SongGrid({
   onRefuse,
   onReplaceWith,
   onTouchEdit,
+  renderLane,
   ref,
 }: Props) {
   // Empty beat under the mouse while a chord is picked up, for the placement preview.
@@ -161,7 +172,7 @@ export function SongGrid({
     return () => ro.disconnect()
   }, [])
 
-  const rows = useMemo(
+  const rows = useMemo<GridRow[]>(
     () =>
       Array.from({ length: Math.ceil(song.bars / barsPerRow) }, (_, r) => {
         const firstBar = r * barsPerRow
@@ -192,9 +203,21 @@ export function SongGrid({
       }
       sounding = id
     }
+    // Melody notes light the same way while they sound (several strings can sound at once).
+    let soundingNotes = ''
+    const lightNotes = (ids: string[]) => {
+      const key = ids.join(' ')
+      if (key === soundingNotes) return
+      const root = wrapRef.current
+      root?.querySelectorAll('.tab-note.is-sounding').forEach((el) => el.classList.remove('is-sounding'))
+      for (const id of ids) root?.querySelectorAll(`[data-note-id="${id}"]`).forEach((el) => el.classList.add('is-sounding'))
+      soundingNotes = key
+    }
     const draw = () => {
       const pos = cursorPosition?.() ?? null
       light(playing && pos != null ? (eventAt(song.events, Math.floor(pos))?.id ?? null) : null)
+      const at = pos == null ? -1 : Math.floor(pos)
+      lightNotes(playing && pos != null ? song.notes.filter((n) => at >= n.start && at < n.start + n.length).map((n) => n.id) : [])
       let shownRow = -1
       rows.forEach((row, r) => {
         const el = cursorRefs.current[r]
@@ -204,6 +227,11 @@ export function SongGrid({
         if (inRow) {
           el.style.left = `${((pos - row.start) / row.steps) * 100}%`
           shownRow = r
+        }
+        const lane = wrapRef.current?.querySelector<HTMLElement>(`[data-lane-cursor="${r}"]`)
+        if (lane) {
+          lane.style.display = el.style.display
+          lane.style.left = el.style.left
         }
       })
       // Keep the playing row on screen.
@@ -217,8 +245,9 @@ export function SongGrid({
     return () => {
       cancelAnimationFrame(frame)
       light(null)
+      lightNotes([])
     }
-  }, [cursorPosition, playing, rows, song.events])
+  }, [cursorPosition, playing, rows, song.events, song.notes])
 
   // Focus that has to wait for a render: a block that moved rows (and re-mounted), or the cursor after a delete.
   useEffect(() => {
@@ -658,6 +687,7 @@ export function SongGrid({
                   aria-hidden="true"
                 />
               </div>
+              {renderLane?.(row, r)}
             </div>
           </div>
         )

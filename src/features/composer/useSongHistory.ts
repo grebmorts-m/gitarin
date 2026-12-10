@@ -8,8 +8,12 @@ const MAX_STEPS = 100
 const COALESCE_MS = 1200
 
 export interface SongHistory {
-  /** Applies a change and records the song as it was, so it can be undone. */
-  edit: (change: (song: Song) => Song, options?: { coalesce?: string }) => void
+  /**
+   * Applies a change and records the song as it was, so it can be undone. Edits with the same
+   * `coalesce` key close together undo as one step; with `session`, they merge however far apart,
+   * until another kind of edit, an undo or a redo comes between (one lyric-writing session).
+   */
+  edit: (change: (song: Song) => Song, options?: { coalesce?: string; session?: boolean }) => void
   /** Steps back; returns the song it restored, or null when there was nothing to undo. */
   undo: () => Song | null
   redo: () => Song | null
@@ -50,7 +54,7 @@ export function useSongHistory(song: Song, update: (change: (song: Song) => Song
       if (after === before) return
       const now = Date.now()
       const key = options?.coalesce
-      const merge = key != null && last.current?.key === key && now - last.current.at < COALESCE_MS
+      const merge = key != null && last.current?.key === key && (options?.session || now - last.current.at < COALESCE_MS)
       if (!merge) {
         past.current.push({ song: before, label: describeChange(before, after) })
         if (past.current.length > MAX_STEPS) past.current.shift()

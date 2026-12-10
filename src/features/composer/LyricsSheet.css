@@ -1,0 +1,180 @@
+/*
+ * The lyric sheet. Edit and read modes share size, leading and the text's left edge, so switching
+ * only adds or removes the box: nothing reflows under the reader's eye.
+ */
+.lyrics {
+  --lyrics-size: 1.125rem;
+  --lyrics-leading: 1.75;
+  /* The box's border plus padding; read mode indents its text by the same amount. */
+  --lyrics-inset: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* PageDown (and page-turn pedals, which send it) stops short of the floating transport bar. */
+html:has(.lyrics.is-reading) {
+  scroll-padding-bottom: 168px;
+}
+
+.lyrics-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.lyrics-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.lyrics-size {
+  display: flex;
+  gap: var(--space-1);
+}
+
+button.lyrics-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.lyrics-size-glyph {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.lyrics-size-glyph.is-small {
+  font-size: 0.8rem;
+}
+
+button.lyrics-mode {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 0.9rem;
+}
+
+/* Edit mode: plain text in an input box (Plum Raised, like the other fields). */
+.lyrics-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: calc(70ch + 2 * var(--lyrics-inset));
+}
+
+textarea.lyrics-text {
+  width: 100%;
+  min-height: 16rem;
+  margin: 0;
+  padding: calc(var(--space-2) + 4px) calc(var(--lyrics-inset) - 1px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--lyrics-size);
+  line-height: var(--lyrics-leading);
+  resize: none;
+  overflow: hidden;
+  caret-color: var(--accent);
+}
+
+textarea.lyrics-text:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+textarea.lyrics-text::placeholder {
+  color: var(--text-muted);
+}
+
+.lyrics-hint {
+  margin: 0;
+  padding-left: var(--lyrics-inset);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.lyrics-empty {
+  margin: 0;
+  padding-left: var(--lyrics-inset);
+  color: var(--text-muted);
+}
+
+/* Read mode: set like a song sheet. No box; sections as small headings that take one line, like their [Section] line. */
+.lyrics-read {
+  max-width: calc(70ch + 2 * var(--lyrics-inset));
+  padding: calc(var(--space-2) + 5px) var(--lyrics-inset) 0;
+  border-radius: var(--radius);
+  cursor: text;
+}
+
+.lyrics-read:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.lyrics-stanza {
+  /* A blank line's worth of space, as in edit mode. */
+  margin-bottom: calc(var(--lyrics-size) * var(--lyrics-leading));
+  break-inside: avoid;
+}
+
+h3.lyrics-section {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  line-height: calc(var(--lyrics-size) * var(--lyrics-leading));
+}
+
+.lyrics-line {
+  margin: 0;
+  /* A wrapped line hangs, so it doesn't read as the next lyric line. */
+  padding-left: 1.25em;
+  text-indent: -1.25em;
+  font-family: var(--font-body);
+  font-size: var(--lyrics-size);
+  line-height: var(--lyrics-leading);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Wide screens: the whole song in view from arm's length, stanzas flowing into two columns. */
+@media (min-width: 1100px) {
+  .lyrics-read {
+    max-width: calc(2 * 46ch + var(--space-5) + 2 * var(--lyrics-inset));
+    columns: 2;
+    column-gap: var(--space-5);
+  }
+}
+
+@media (pointer: coarse) {
+  button.lyrics-tool,
+  button.lyrics-mode {
+    height: 44px;
+  }
+
+  button.lyrics-tool {
+    width: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .lyrics {
+    --lyrics-inset: var(--space-2);
+  }
+}

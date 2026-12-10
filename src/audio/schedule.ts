@@ -12,6 +12,10 @@ export type ScheduleItem =
   | { tick: number; kind: 'strum'; frets: Frets; eventId: string; length: number }
   | { tick: number; kind: 'release' }
   | { tick: number; kind: 'click'; accent: boolean }
+  /** A melody note; `length` in ticks, as for strums. */
+  | { tick: number; kind: 'note'; string: number; fret: number; noteId: string; length: number }
+  /** Damps one melody string. */
+  | { tick: number; kind: 'noteRelease'; string: number }
 
 export interface Schedule {
   items: ScheduleItem[]
@@ -42,6 +46,13 @@ export function buildSchedule(song: PlayablePart, options: { metronome?: boolean
     if (!starts.has(end)) items.push({ tick: end * TICKS_PER_STEP, kind: 'release' })
   }
 
+  // Melody: each note is plucked at its start and damped at its end, unless the next note on its string starts there.
+  for (const n of song.notes) {
+    const end = n.start + n.length
+    items.push({ tick: n.start * TICKS_PER_STEP, kind: 'note', string: n.string, fret: n.fret, noteId: n.id, length: n.length * TICKS_PER_STEP })
+    if (!song.notes.some((o) => o.string === n.string && o.start === end)) items.push({ tick: end * TICKS_PER_STEP, kind: 'noteRelease', string: n.string })
+  }
+
   const steps = totalSteps(song.bars)
   if (options.metronome) {
     for (let step = 0; step < steps; step += 4) {
@@ -50,7 +61,7 @@ export function buildSchedule(song: PlayablePart, options: { metronome?: boolean
   }
 
   // Releases before strums at the same tick, so a strum is never cut short.
-  const order = { release: 0, click: 1, strum: 2 }
+  const order = { release: 0, noteRelease: 0, click: 1, strum: 2, note: 2 }
   items.sort((a, b) => a.tick - b.tick || order[a.kind] - order[b.kind])
   return { items, endTick: steps * TICKS_PER_STEP }
 }

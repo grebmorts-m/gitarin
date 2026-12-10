@@ -38,8 +38,9 @@ Analyzer → song in one place. Chord analyzers like Oolimo stop at naming the c
 - **Tuning:** saved per song; the analyzer follows the open song's tuning or a default (EADGBE). Presets include Standard, Drop D, DADGAD and Open G, and custom tunings are allowed.
 - **Detection:** lists every matching chord name, best first, with root and intervals.
 - **Reverse lookup:** root + chord type → playable shapes (max 4-fret span, covers the chord tones, prefers the root in the bass).
-- **Composer:** 4/4 only, 1/16 grid, one chord track per part with no overlaps. A song holds several **parts**, each a separate take (a verse idea, a chorus idea) that plays on its own. Parts can be reordered to keep them organized, but they are not an arrangement: they never play in sequence. No lyrics or melody.
-- **Songs:** create, rename, delete, duplicate; tuning, BPM and bar count per song.
+- **Composer:** 4/4 only, 1/16 grid, one chord track per part with no overlaps. A song holds several **parts**, each a separate take (a verse idea, a chorus idea) that plays on its own. Parts can be reordered to keep them organized, but they are not an arrangement: they never play in sequence. Each part can also hold a melody, written as guitar tab under its chords (single notes and double stops on the same 1/16 grid), played on a second guitar voice.
+- **Songs:** create, rename, delete, duplicate; tuning, BPM, bar count and a chords/melody volume mix per song.
+- **Lyrics:** one free-text lyric sheet per song, on its own Lyrics tab in the editor. Not tied to bars or parts.
 - **Audio:** strum a single chord; song playback with play, stop, loop and a moving cursor (Tone.js plucked-string synth). iOS playback needs its own unmute handling.
 - **Accounts:** username and password only (mapped to a placeholder email in Supabase). There is no "forgot password" flow; resets are done by hand.
 - **Data:** Supabase Postgres with row-level security; guests use browser storage.

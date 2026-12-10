@@ -81,6 +81,7 @@ describe('songOps', () => {
     const copy = duplicateSong(song)
     expect(copy.id).not.toBe(song.id)
     expect(copy.title).toBe('Test (copy)')
+    expect(duplicateSong({ ...song, lyrics: 'La la' }).lyrics).toBe('La la')
     expect(copy.palette.map((c) => c.id)).not.toEqual(song.palette.map((c) => c.id))
     expect(isSong(copy)).toBe(true)
     copy.palette[0].frets[1] = 5
