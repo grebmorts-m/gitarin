@@ -195,6 +195,13 @@ class Player {
     const { items, endTick } = buildSchedule(song, { metronome: this.options.metronome })
 
     transport.cancel(0)
+    if (this.options.loop) {
+      // The loop end is exclusive, so a chord damped exactly at the end would ring into the next pass.
+      // Scheduled before everything else: Tone fires same-time events in the order they were added,
+      // and a damp after the first strum or note at tick 0 would cut it off.
+      if (items.some((i) => i.kind === 'release' && i.tick === endTick)) transport.schedule((time) => releaseAt(rig, time), 0)
+      for (const i of items) if (i.kind === 'noteRelease' && i.tick === endTick) transport.schedule((time) => releaseLeadAt(rig, time, i.string), 0)
+    }
     for (const item of items) {
       transport.schedule((time) => {
         if (item.kind === 'strum') strumAt(rig, item.frets, song.tuning, time, { ring: this.stepsToSeconds(item.length / TICKS_PER_STEP) })
@@ -208,11 +215,7 @@ class Player {
     transport.loop = this.options.loop
     transport.loopStart = 0
     transport.loopEnd = `${endTick}i`
-    if (this.options.loop) {
-      // The loop end is exclusive, so a chord damped exactly at the end would ring into the next pass.
-      if (items.some((i) => i.kind === 'release' && i.tick === endTick)) transport.schedule((time) => releaseAt(rig, time), 0)
-      for (const i of items) if (i.kind === 'noteRelease' && i.tick === endTick) transport.schedule((time) => releaseLeadAt(rig, time, i.string), 0)
-    } else {
+    if (!this.options.loop) {
       transport.schedule((time) => {
         Tone.getDraw().schedule(() => this.stop(), time)
       }, `${endTick}i`)
