@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { describeChange } from './describeChange'
 import { isSong } from './guards'
 import { minBarsForPart, moveNote, noteAt, notesCovering, placeNote, removeNote, resizeNoteEnd, setNoteFret, stringNames } from './melody'
-import { createSong, duplicatePart, duplicateSong, playablePart, setPartBars, setPartNotes } from './songOps'
+import { createSong, duplicatePart, duplicateSong, playablePart, setMixLevel, setPartBars, setPartNotes } from './songOps'
 import type { MelodyNote } from './types'
 
 const n = (id: string, string: number, fret: number, start: number, length = 2): MelodyNote => ({ id, string, fret, start, length })
@@ -96,5 +96,26 @@ describe('stringNames', () => {
   it('names strings from the tuning, with the high e in lower case', () => {
     expect(stringNames(['E2', 'A2', 'D3', 'G3', 'B3', 'E4'])).toEqual(['E', 'A', 'D', 'G', 'B', 'e'])
     expect(stringNames(['D2', 'A2', 'D3', 'G3', 'A3', 'D4'])).toEqual(['D', 'A', 'd', 'G', 'a', 'd'])
+  })
+})
+
+describe('song mix', () => {
+  const song = createSong()
+
+  it('sets levels, clamps them and drops a mix back at full', () => {
+    const quiet = setMixLevel(song, 'chords', 40)
+    expect(quiet.mix).toEqual({ chords: 40, melody: 100 })
+    expect(setMixLevel(song, 'melody', 140).mix).toBeUndefined()
+    expect(setMixLevel(quiet, 'chords', 100).mix).toBeUndefined()
+    expect(setMixLevel(song, 'melody', -5).mix).toEqual({ chords: 100, melody: 0 })
+  })
+
+  it('is validated, reaches the player and names its undo step', () => {
+    expect(isSong(setMixLevel(song, 'chords', 40))).toBe(true)
+    expect(isSong({ ...song, mix: { chords: 101, melody: 50 } })).toBe(false)
+    expect(isSong({ ...song, mix: { chords: 50 } })).toBe(false)
+    expect(playablePart(song, song.parts[0]).mix).toEqual({ chords: 100, melody: 100 })
+    expect(describeChange(song, setMixLevel(song, 'chords', 40))).toBe('change chord volume')
+    expect(describeChange(song, setMixLevel(song, 'melody', 40))).toBe('change melody volume')
   })
 })

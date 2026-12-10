@@ -52,11 +52,21 @@ export interface Song {
   tuning: Tuning
   palette: ChordShape[]
   parts: Part[]
+  /** How loud chords and melody play, for the whole song. Missing means both at full level. */
+  mix?: Mix
   /** Free-text lyric sheet for the whole song, not tied to bars or parts. Missing in songs saved before lyrics. */
   lyrics?: string
   createdAt: string
   updatedAt: string
 }
+
+/** Song-wide playback levels, in percent (0 silent, 100 full). */
+export interface Mix {
+  chords: number
+  melody: number
+}
+
+export const DEFAULT_MIX: Mix = { chords: 100, melody: 100 }
 
 /** What the player needs to play one part. The id changes per part, so switching parts restarts playback. */
 export interface PlayablePart {
@@ -67,6 +77,7 @@ export interface PlayablePart {
   bars: number
   events: ChordEvent[]
   notes: MelodyNote[]
+  mix: Mix
 }
 
 export const LIMITS = {

@@ -20,6 +20,8 @@ import {
   renamePart,
   retune,
   setBpm,
+  setMixLevel,
+  DEFAULT_MIX,
   setPartBars,
   setPartEvents,
   removeNote,
@@ -774,6 +776,31 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
               BPM · 4/4
             </span>
           </label>
+          <div className="toolbar-field mix-field" role="group" aria-label="Volume for the whole song">
+            <span>Volume</span>
+            {(['chords', 'melody'] as const).map((which) => {
+              const level = (song.mix ?? DEFAULT_MIX)[which]
+              const noMelody = which === 'melody' && !song.parts.some((p) => (p.notes?.length ?? 0) > 0)
+              const name = which === 'chords' ? 'Chords' : 'Melody'
+              return (
+                <label key={which} className={`mix-control ${noMelody ? 'is-idle' : ''}`} title={noMelody ? 'No part has a melody yet' : `${name} volume for the whole song`}>
+                  <span className="mix-label">{name}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={level}
+                    aria-valuetext={level === 0 ? 'Muted' : `${level}%`}
+                    onChange={(e) => update((x) => setMixLevel(x, which, Number(e.target.value)), { coalesce: `mix-${which}` })}
+                  />
+                  <span className="mix-value" aria-hidden="true">
+                    {level === 0 ? 'Off' : `${level}%`}
+                  </span>
+                </label>
+              )
+            })}
+          </div>
           {bpmNote && (
             <p className="field-note" role="status">
               {bpmNote}

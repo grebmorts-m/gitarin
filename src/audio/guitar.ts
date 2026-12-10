@@ -1,4 +1,4 @@
-import type { PluckSynth, Synth } from 'tone'
+import type { PluckSynth, Synth, Volume } from 'tone'
 import { fretsToMidi } from '../theory/notes'
 import type { Frets, Tuning } from '../theory/types'
 import { playThroughSilentSwitch } from './unmuteIos'
@@ -11,6 +11,9 @@ export interface Rig {
   strings: PluckSynth[]
   /** A second guitar for the melody, so lead notes never cut the chord's strings short. */
   lead: PluckSynth[]
+  /** Each guitar's level stage, for the song's mix. */
+  chordVolume: Volume
+  leadVolume: Volume
   /** Short blip for the metronome. */
   click: Synth
 }
@@ -100,19 +103,35 @@ export function resonanceFor(freq: number, ringSeconds: number, sound: GuitarSou
   return Math.min(MAX_RESONANCE, Math.max(sound.resonance, g))
 }
 
-/** Builds six string voices (and their effects) into Tone's current context. */
-export function buildStrings(Tone: ToneModule, sound: GuitarSound = SOUND): PluckSynth[] {
+/** Builds six string voices (and their effects) into Tone's current context, with the level stage they share. */
+export function buildStrings(Tone: ToneModule, sound: GuitarSound = SOUND): { strings: PluckSynth[]; volume: Volume } {
   const reverb = new Tone.Freeverb({ roomSize: 0.45, dampening: 2500, wet: sound.reverb }).toDestination()
   const tone = new Tone.Filter({ frequency: sound.brightness, type: 'lowpass', rolloff: -12 }).connect(reverb)
   const jangle = new Tone.Filter({ frequency: 2500, type: 'peaking', Q: 0.9, gain: sound.jangle }).connect(tone)
   const bodyMid = new Tone.Filter({ frequency: 200, type: 'peaking', Q: 1.2, gain: sound.bodyMid }).connect(jangle)
   const bodyLow = new Tone.Filter({ frequency: 100, type: 'peaking', Q: 1.4, gain: sound.bodyLow }).connect(bodyMid)
   const volume = new Tone.Volume(sound.volume).connect(bodyLow)
-  return Array.from({ length: 6 }, (_, i) => {
+  const strings = Array.from({ length: 6 }, (_, i) => {
     // Low strings slightly left, high strings slightly right, as if sitting in front of the player.
     const panner = new Tone.Panner(((i / 5) * 2 - 1) * sound.width).connect(volume)
     return new Tone.PluckSynth({ attackNoise: sound.attackNoise, dampening: sound.dampening, resonance: sound.resonance, release: 0.6 }).connect(panner)
   })
+  return { strings, volume }
+}
+
+/**
+ * A song-mix level (0–100 %) as the guitar's output in dB: 100 % is the sound's own level, lower
+ * levels follow a loudness curve so the slider feels even, and 0 % is silent.
+ */
+export function levelToDb(base: number, level: number): number {
+  if (level <= 0) return -Infinity
+  return base + 40 * Math.log10(Math.min(100, level) / 100)
+}
+
+/** Applies the song's mix to both guitars. */
+export function setMix(rig: Rig, mix: { chords: number; melody: number }): void {
+  rig.chordVolume.volume.value = levelToDb(SOUND.volume, mix.chords)
+  rig.leadVolume.volume.value = levelToDb(LEAD_SOUND.volume, mix.melody)
 }
 
 let rigPromise: Promise<Rig> | null = null
@@ -128,14 +147,14 @@ export function getRig(): Promise<Rig> {
     rigPromise = (async () => {
       const Tone = await import('tone')
       await Tone.start()
-      const strings = buildStrings(Tone)
-      const lead = buildStrings(Tone, LEAD_SOUND)
+      const chords = buildStrings(Tone)
+      const melody = buildStrings(Tone, LEAD_SOUND)
       const click = new Tone.Synth({
         oscillator: { type: 'triangle' },
         envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 },
         volume: -10,
       }).toDestination()
-      return { Tone, strings, lead, click }
+      return { Tone, strings: chords.strings, lead: melody.strings, chordVolume: chords.volume, leadVolume: melody.volume, click }
     })()
     rigPromise.catch(() => {
       rigPromise = null

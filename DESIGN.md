@@ -330,6 +330,10 @@ A floating, sticky control strip at the bottom: translucent Plum Surface with a 
 
 **Now/Next row** (while playing or paused): the chord held now (diagram plus name in sage: it's sounding) and the next chord (diagram plus name dimmed to 50%, its "Next in N beats" label at full Mist Gray), coming up to full strength in its last beat ("Next beat"). Diagrams are 40px on phones and 80px from 900px, names Title Large (1.5rem) on phones and 2.5rem wide. During the count-in the Now slot shows the count (Raleway 800) and four beat dots, the first slightly larger for the accented click, filling sage as they sound; the Next slot shows the first chord.
 
+### Song Volume
+
+In the song toolbar after Tempo: "Volume", then a Chords and a Melody slider (0–100 % in 5 % steps, native range input with Deep Teal `accent-color`, 96px), each with a Raleway label and a tabular percent readout in Mist Gray ("Off" at 0). The levels belong to the song and apply to every part. The Melody slider dims to 60 % while no part has a melody. On phones the sliders take their own line.
+
 ### Chords Strip
 Palette chips in a row: Plum-edged pills in the chord's color with the name in Raleway and, on keyboard devices, a Badge Ink number key. A picked-up chip gets a 2px Mint Chalk ring. To the right, "+ Find a chord" (to the analyzer) and the help button; then the detail for the chip in focus, the selected chord or the picked-up one: its diagram, name, use count and Play / Edit. A picked-up chord's detail says what to do next ("Now click a beat", "Now tap a beat") in sage. Removing a chord from the whole song lives in its Edit dialog, never in the strip.
 

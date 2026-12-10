@@ -1,6 +1,6 @@
 import type { PlayablePart } from '../songs'
 import { totalSteps } from '../songs'
-import { clickAt, getRig, pluckAt, releaseAllAt, releaseAt, releaseLeadAt, strumAt } from './guitar'
+import { clickAt, getRig, pluckAt, releaseAllAt, releaseAt, releaseLeadAt, setMix, strumAt } from './guitar'
 import type { Rig } from './guitar'
 import { buildSchedule, eventCovering, PPQ, TICKS_PER_STEP } from './schedule'
 
@@ -171,6 +171,7 @@ class Player {
     const { Tone } = this.rig
     const transport = Tone.getTransport()
     transport.bpm.value = song.bpm
+    setMix(this.rig, song.mix)
     this.reschedule()
     // The song may have become shorter than the current position.
     const end = totalSteps(song.bars) * TICKS_PER_STEP

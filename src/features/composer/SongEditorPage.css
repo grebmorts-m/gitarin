@@ -708,3 +708,57 @@ button.link-button.is-danger {
 .note-fret select {
   font-variant-numeric: tabular-nums;
 }
+
+/* Song-wide volume for chords and melody, next to the tempo. */
+.mix-field {
+  gap: var(--space-3);
+}
+
+.mix-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mix-label {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.mix-control input[type='range'] {
+  width: 96px;
+  accent-color: var(--accent-2);
+  cursor: pointer;
+}
+
+.mix-value {
+  min-width: 3.2em;
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* Melody level with no melody anywhere: still settable, just quiet. */
+.mix-control.is-idle {
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .mix-field {
+    flex-basis: 100%;
+    gap: var(--space-2) var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .mix-control input[type='range'] {
+    width: 88px;
+  }
+}
+
+@media (pointer: coarse) {
+  .mix-control input[type='range'] {
+    height: 44px;
+  }
+}

@@ -1,8 +1,8 @@
 import { detectChords, pitchClassesFromFrets, STANDARD_TUNING } from '../theory'
 import type { ChordShape, Frets, Tuning } from '../theory'
 import { minBarsForPart } from './melody'
-import type { ChordEvent, MelodyNote, Part, PlayablePart, Song } from './types'
-import { DEFAULT_PART_NAME, LIMITS } from './types'
+import type { ChordEvent, MelodyNote, Mix, Part, PlayablePart, Song } from './types'
+import { DEFAULT_MIX, DEFAULT_PART_NAME, LIMITS } from './types'
 
 export const newId = (): string => crypto.randomUUID()
 
@@ -215,7 +215,21 @@ export function movePart(song: Song, partId: string, dir: -1 | 1): Song {
 
 /** One part with the song settings the player needs. */
 export function playablePart(song: Song, part: Part): PlayablePart {
-  return { id: `${song.id}:${part.id}`, bpm: song.bpm, tuning: song.tuning, palette: song.palette, bars: part.bars, events: part.events, notes: part.notes ?? [] }
+  return { id: `${song.id}:${part.id}`, bpm: song.bpm, tuning: song.tuning, palette: song.palette, bars: part.bars, events: part.events, notes: part.notes ?? [], mix: song.mix ?? DEFAULT_MIX }
+}
+
+/** Sets one song-wide level (0–100); a mix back at full on both is dropped from the song. */
+export function setMixLevel(song: Song, which: keyof Mix, level: number): Song {
+  if (!Number.isFinite(level)) return song
+  const clamped = Math.round(Math.min(100, Math.max(0, level)))
+  const mix = song.mix ?? DEFAULT_MIX
+  if (mix[which] === clamped) return song
+  const next = { ...mix, [which]: clamped }
+  if (next.chords === DEFAULT_MIX.chords && next.melody === DEFAULT_MIX.melody) {
+    const { mix: _, ...rest } = song
+    return rest
+  }
+  return { ...song, mix: next }
 }
 
 export function setBpm(song: Song, bpm: number): Song {

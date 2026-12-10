@@ -5,6 +5,7 @@ import { DEFAULT_PART_NAME, LIMITS, STEPS_PER_BAR, STRUM_RATES } from './types'
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const isInt = (v: unknown): v is number => Number.isInteger(v)
+const isLevel = (v: unknown): boolean => isInt(v) && v >= 0 && v <= 100
 
 function isChordShape(v: unknown): v is ChordShape {
   return isObj(v) && typeof v.id === 'string' && typeof v.name === 'string' && isFrets(v.frets)
@@ -53,6 +54,7 @@ export function isSong(v: unknown): v is Song {
   if (!isInt(v.bpm) || v.bpm < LIMITS.minBpm || v.bpm > LIMITS.maxBpm) return false
   if (!isTuning(v.tuning)) return false
   if (typeof v.createdAt !== 'string' || typeof v.updatedAt !== 'string') return false
+  if (v.mix !== undefined && !(isObj(v.mix) && isLevel(v.mix.chords) && isLevel(v.mix.melody))) return false
   if (v.lyrics !== undefined && (typeof v.lyrics !== 'string' || v.lyrics.length > LIMITS.maxLyrics)) return false
   if (!Array.isArray(v.palette) || !v.palette.every(isChordShape)) return false
   const chordIds = new Set(v.palette.map((c) => c.id))
