@@ -1,0 +1,787 @@
+/* Gear: a notebook of real-life equipment and the combos it's been set up in. */
+
+.gear-title {
+  margin: 0;
+}
+
+.gear-note {
+  max-width: 68ch;
+  margin: var(--space-2) 0 var(--space-4);
+  font-size: 0.9rem;
+}
+
+.gear-editor .back-link {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Equipment / Combos: a segmented switch like Parts / Lyrics, but each tab is its own address. */
+.gear-tabs {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+
+.gear-tabs a {
+  padding: 6px 18px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.gear-tabs a + a {
+  border-left: 1px solid var(--border);
+}
+
+.gear-tabs a:hover {
+  color: var(--text);
+}
+
+.gear-tabs a.active {
+  background: var(--accent-2);
+  color: var(--text);
+}
+
+/* A link that looks like the primary button ("+ New equipment"). */
+a.button-link {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--accent-2);
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.button-link:hover {
+  filter: brightness(1.15);
+}
+
+a.button-link.secondary {
+  background: transparent;
+  border-color: var(--border);
+}
+
+a.button-link.secondary:hover {
+  border-color: var(--accent);
+  filter: none;
+}
+
+/* Lists */
+.gear-tab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.gear-tab-head p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.gear-empty {
+  max-width: 560px;
+}
+
+.gear-empty p {
+  margin: 0 0 var(--space-3);
+}
+
+.gear-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.gear-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.gear-card-link {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.gear-card-link:hover .gear-card-title,
+.combo-card-name:hover .gear-card-title {
+  color: var(--accent);
+}
+
+.combo-card-name {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gear-card-title {
+  font-size: 1.2rem;
+  margin: 0 0 2px;
+}
+
+.gear-card-meta {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.gear-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.control-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+.control-chips li {
+  padding: 1px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+/* A combo's settings at a glance: one line per piece of gear, in signal order. */
+.combo-summary {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.combo-summary li {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: var(--space-3);
+  align-items: baseline;
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+}
+
+.combo-summary-gear {
+  font-weight: 700;
+}
+
+.combo-summary-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--text-muted);
+}
+
+.combo-summary-settings b {
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.combo-songs {
+  margin-top: var(--space-2);
+}
+
+/* Forms */
+.gear-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 880px;
+}
+
+.gear-form h1 {
+  margin: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: minmax(150px, 200px) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.form-label {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.gear-form input[type='text'],
+.gear-form select {
+  width: 100%;
+  height: 40px;
+  line-height: 1.2;
+}
+
+.gear-form input[aria-invalid='true'] {
+  border-color: #e39aa2;
+}
+
+.gear-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.gear-form legend,
+.combo-chain-head h2 {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.controls-empty,
+.field-hint {
+  margin: 0 0 var(--space-3);
+  font-size: 0.85rem;
+}
+
+.field-hint {
+  margin-top: var(--space-3);
+}
+
+.control-rows {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.control-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(150px, 0.9fr) minmax(0, 1.6fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: end;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Rows without switch positions keep the menu at the end of the row. */
+.control-row > .row-more {
+  grid-column: 4;
+}
+
+.position-inputs {
+  display: flex;
+  gap: 6px;
+}
+
+.position-inputs input {
+  min-width: 0;
+}
+
+.row-more {
+  align-self: end;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.form-delete,
+.form-confirm {
+  margin-left: auto;
+}
+
+.form-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}
+
+/* Combo editor */
+.combo-name {
+  max-width: 420px;
+}
+
+.combo-chain-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+
+.combo-chain-head h2 {
+  margin: 0;
+}
+
+.combo-chain-head p {
+  margin: 0 0 var(--space-3);
+  font-size: 0.85rem;
+}
+
+.chain-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Each piece of gear sits on its own plate; a short cable joins it to the next one. */
+.chain-item {
+  position: relative;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.chain-item + .chain-item::before {
+  content: '';
+  position: absolute;
+  left: 40px;
+  top: calc(-1 * var(--space-4) - 1px);
+  width: 3px;
+  height: var(--space-4);
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.chain-item-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+/* Drag handle: a grip at the start of each plate's header. */
+button.chain-grip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 36px;
+  margin-left: -10px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+button.chain-grip:hover {
+  filter: none;
+  color: var(--text);
+}
+
+.chain-item.is-dragging {
+  z-index: 2;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.5);
+  border-color: var(--accent);
+}
+
+.chain-item.is-dragging,
+.chain-item.is-dragging button.chain-grip {
+  cursor: grabbing;
+}
+
+/* The cable to the plate above would trail behind a dragged plate. */
+.chain-item.is-dragging::before {
+  display: none;
+}
+
+.chain-item-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.chain-item-name {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.chain-no-controls {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.control-board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: flex-start;
+}
+
+.clock-knob,
+.control-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 72px;
+}
+
+.control-label {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.control-value {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Clock knob */
+.clock-knob svg {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 50%;
+}
+
+.clock-knob svg:active {
+  cursor: grabbing;
+}
+
+.knob-track {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.35);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.knob-value {
+  fill: none;
+  stroke: rgb(236 245 239 / 0.85);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.knob-tick {
+  stroke: #5a4c59;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.knob-tick.is-passed {
+  stroke: var(--text-muted);
+}
+
+.knob-shadow {
+  fill: rgb(0 0 0 / 0.45);
+}
+
+.knob-cap {
+  fill: #3b313b;
+  stroke: #554755;
+  stroke-width: 1;
+}
+
+.knob-pointer {
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* Switches and toggles, sized to the knobs beside them. */
+.gear-switch {
+  display: inline-flex;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.gear-switch button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.gear-switch button + button {
+  border-left: 1px solid var(--border);
+}
+
+.gear-switch button:hover {
+  filter: none;
+  color: var(--text);
+}
+
+.gear-switch button.is-active {
+  background: var(--accent-2);
+  color: var(--text);
+}
+
+button.gear-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  min-width: 72px;
+  padding: 6px 14px;
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+button.gear-toggle:hover {
+  filter: none;
+  border-color: var(--accent);
+}
+
+button.gear-toggle.is-on {
+  color: var(--text);
+}
+
+.gear-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2c2a2c;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+/* The Lamp Rule: sage means lit. */
+.gear-toggle.is-on .gear-led {
+  background: var(--accent);
+  box-shadow: 0 0 6px rgb(124 152 133 / 0.55);
+}
+
+.chain-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.chain-add .form-field {
+  flex: 0 1 320px;
+}
+
+.song-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 2px var(--space-3);
+}
+
+.song-checks label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.song-checks input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-2);
+}
+
+@media (max-width: 760px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .control-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .control-row > .form-field:first-child {
+    grid-column: 1;
+  }
+
+  .control-row > .row-more {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .control-row > .form-field:not(:first-child) {
+    grid-column: 1 / -1;
+  }
+
+  .combo-summary li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .chain-item {
+    padding: var(--space-3);
+  }
+
+  .control-board {
+    gap: var(--space-3);
+  }
+
+  .form-delete,
+  .form-confirm {
+    margin-left: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .gear-tabs a,
+  .gear-switch button,
+  button.gear-toggle {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .song-checks label {
+    min-height: 44px;
+  }
+}
+
+/* The song editor's Gear tab */
+.song-gear {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.song-gear-section {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 940px;
+}
+
+.song-gear-section .combo-chain-head p {
+  margin: 0;
+}
+
+.song-gear .chain-list {
+  margin: 0;
+}
+
+.setup-actions,
+.setup-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.setup-save .form-field {
+  flex: 0 1 320px;
+}
+
+.setup-save input[type='text'] {
+  width: 100%;
+  height: 40px;
+  line-height: 1.2;
+}
+
+.setup-save input[aria-invalid='true'] {
+  border-color: #e39aa2;
+}
+
+.setup-save-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.setup-note {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.song-gear .chain-add select {
+  height: 40px;
+  width: 100%;
+}
+
+/* Empty gear tab: two ways to start. */
+.gear-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3);
+  max-width: 640px;
+}
+
+button.gear-start-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.5);
+}
+
+button.gear-start-option:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--accent);
+}
+
+.gear-start-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.gear-start-text {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.song-gear form.chain-add .form-field {
+  flex: 0 1 320px;
+}

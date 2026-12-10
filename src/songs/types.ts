@@ -1,3 +1,4 @@
+import type { ComboItem } from '../gear/types'
 import type { ChordShape, Tuning } from '../theory'
 
 /** Sixteenth-note steps in one 4/4 bar. */
@@ -54,6 +55,8 @@ export interface Song {
   parts: Part[]
   /** How loud chords and melody play, for the whole song. Missing means both at full level. */
   mix?: Mix
+  /** This song's gear setup: equipment in signal order with every control set. A note for the player; it doesn't affect playback. */
+  gear?: ComboItem[]
   /** Free-text lyric sheet for the whole song, not tied to bars or parts. Missing in songs saved before lyrics. */
   lyrics?: string
   createdAt: string

@@ -13,6 +13,7 @@ export function describeChange(before: Song, after: Song): string {
   if ((before.mix?.chords ?? 100) !== (after.mix?.chords ?? 100)) return 'change chord volume'
   if ((before.mix?.melody ?? 100) !== (after.mix?.melody ?? 100)) return 'change melody volume'
   if ((before.lyrics ?? '') !== (after.lyrics ?? '')) return 'edit lyrics'
+  if (JSON.stringify(before.gear ?? []) !== JSON.stringify(after.gear ?? [])) return 'change gear setup'
   if (JSON.stringify(before.tuning) !== JSON.stringify(after.tuning)) return 'change tuning'
   if (after.parts.length > before.parts.length) {
     // A copy sits right after its source, with the same bars and chords.

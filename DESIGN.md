@@ -330,6 +330,32 @@ A floating, sticky control strip at the bottom: translucent Plum Surface with a 
 
 **Now/Next row** (while playing or paused): the chord held now (diagram plus name in sage: it's sounding) and the next chord (diagram plus name dimmed to 50%, its "Next in N beats" label at full Mist Gray), coming up to full strength in its last beat ("Next beat"). Diagrams are 40px on phones and 80px from 900px, names Title Large (1.5rem) on phones and 2.5rem wide. During the count-in the Now slot shows the count (Raleway 800) and four beat dots, the first slightly larger for the accented click, filling sage as they sound; the Next slot shows the first chord.
 
+### Gear Page
+
+Top-level nav item after Songs. "Gear" heading, a one-line purpose note with the storage note, then an Equipment / Combos segmented switch (NavLinks styled like Parts/Lyrics, Deep Teal when active). Each tab is a list of Plum Surface cards with a "+ New …" primary link above; an empty tab shows only an explanatory panel with its own call to action.
+
+- **Equipment card:** name (Raleway 700), "Maker · Type · in N combos" in Mist Gray, then the controls as outlined pills ("Gain knob"). The whole card opens the editor; Delete confirms inline and says which combos lose it.
+- **Combo card:** name, then one line per piece of gear in signal order: gear name in Raleway 700, settings as "Label **value**" (values in Mint Chalk, tabular lining figures), then "Used in" song links. Edit / Duplicate / Delete on the right.
+- **Editors** are forms with explicit Save / Cancel and an inline-confirmed Delete at the far end of the action row. Field labels are Raleway 600 Mist above 40px fields. Control rows are small Plum Surface plates (Label, Type, optional position names, ⋯ menu for Move up/down and Remove).
+- **Combo editor:** the signal chain as stacked plates joined by a short 3px Plum Border "cable"; each plate shows its gear's controls as real widgets. "Add gear" select + "Add to chain"; song links as a checkbox grid.
+
+### Song Gear Tab
+
+The song editor's third view (Parts / Lyrics / Gear; the Gear button carries the Mint Chalk dot when the song has a chain). One section, "Gear for this song", with a one-line Merriweather note:
+
+- **Empty:** two option cards side by side (stacked on phones), Plum Surface with a Plum Border that turns sage on hover: **Add gear** (pick a piece of equipment → it starts the chain) and **Add combo** (pick a saved combo → its chain is copied in and the combo is linked to the song). Add combo is disabled with the reason when there are no combos. Combos can only start a chain, never be added to one.
+- **Filled:** the chain plates (shared `ChainEditor`), editing the song directly (undoable; a knob turn or a drag is one step). Then "Save as combo" (inline name field, prefilled "<song> setup") and "Clear chain", which returns to the empty choice.
+
+**Reordering** (Gear page combos too): each plate has a six-dot grip at the start of its header (shown when there are 2+ plates). Drag it and the plate follows the pointer, lifted with a sage border and a soft shadow, and the chain reorders as it passes another plate's middle. With the grip focused, Up/Down arrows move the plate; the ⋯ menu keeps Move earlier / later.
+
+Links to a song from a combo ("Used in") open it on this tab.
+
+### Clock Knob
+
+A 64px SVG knob set by clock position, 7:00 (min) to 5:00 (max) in half hours. Dark cap with a Mint Chalk pointer; a 300° track with the travelled part in Mint Chalk at 85%; hour ticks, passed ones in Mist. Uppercase Raleway 700 label above, the time below in Raleway 700 tabular figures. Drag around it or click where it should point; arrows step 30 minutes, Page Up/Down an hour, Home/End the ends (`role="slider"`, `aria-valuetext="2:30"`).
+
+Switches beside knobs are segmented buttons (Deep Teal when selected) showing the position names or I / II / III. On/off buttons show an LED dot that is sage when on, per the Lamp Rule.
+
 ### Song Volume
 
 In the song toolbar after Tempo: "Volume", then a Chords and a Melody slider (0–100 % in 5 % steps, native range input with Deep Teal `accent-color`, 96px), each with a Raleway label and a tabular percent readout in Mist Gray ("Off" at 0). The levels belong to the song and apply to every part. The Melody slider dims to 60 % while no part has a melody. On phones the sliders take their own line.

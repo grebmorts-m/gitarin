@@ -2,6 +2,7 @@ import { detectChords, pitchClassesFromFrets, STANDARD_TUNING } from '../theory'
 import type { ChordShape, Frets, Tuning } from '../theory'
 import { minBarsForPart } from './melody'
 import type { ChordEvent, MelodyNote, Mix, Part, PlayablePart, Song } from './types'
+import type { ComboItem } from '../gear/types'
 import { DEFAULT_MIX, DEFAULT_PART_NAME, LIMITS } from './types'
 
 export const newId = (): string => crypto.randomUUID()
@@ -230,6 +231,16 @@ export function setMixLevel(song: Song, which: keyof Mix, level: number): Song {
     return rest
   }
   return { ...song, mix: next }
+}
+
+/** Sets the song's gear setup; an empty setup is dropped from the song. */
+export function setSongGear(song: Song, gear: ComboItem[]): Song {
+  if (gear.length === 0) {
+    if (song.gear === undefined) return song
+    const { gear: _, ...rest } = song
+    return rest
+  }
+  return { ...song, gear }
 }
 
 export function setBpm(song: Song, bpm: number): Song {
