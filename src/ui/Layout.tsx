@@ -18,6 +18,7 @@ export function Layout() {
         <nav className="nav" aria-label="Main">
           <NavLink to="/analyzer">Chord analyzer</NavLink>
           <NavLink to="/songs">Songs</NavLink>
+          <NavLink to="/gear">Gear</NavLink>
         </nav>
         <div className="topbar-right">
           {user ? (

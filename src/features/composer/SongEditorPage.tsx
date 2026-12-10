@@ -38,6 +38,8 @@ import type { ChordEvent, MelodyNote, Part, Song, StrumRate } from '../../songs'
 import { MAX_FRET } from '../../theory'
 import type { Frets } from '../../theory'
 import { useSongStore } from '../../storage/songStoreContext'
+import { useGearStore } from '../../storage/gearStoreContext'
+import { combosForSong } from '../../gear'
 import { useAuth } from '../../auth/authContext'
 import { TuningPicker } from '../../ui/TuningPicker'
 import { Palette } from './Palette'
@@ -807,6 +809,7 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
             </p>
           )}
         </div>
+        <SongCombos songId={song.id} />
       </header>
 
       {view === 'lyrics' ? (
@@ -1111,5 +1114,22 @@ function Editor({ song, update: store, saving, saveError }: EditorProps) {
         </div>
       )}
     </div>
+  )
+}
+
+/** The gear combos linked to this song, as links to each one. Nothing when none are linked. */
+function SongCombos({ songId }: { songId: string }) {
+  const { library } = useGearStore()
+  const combos = combosForSong(library, songId)
+  if (combos.length === 0) return null
+  return (
+    <p className="song-combos">
+      <span className="song-combos-label">Gear</span>
+      {combos.map((c) => (
+        <Link key={c.id} to={`/gear/combos/${c.id}`} className="song-combo">
+          {c.name || 'Untitled combo'}
+        </Link>
+      ))}
+    </p>
   )
 }

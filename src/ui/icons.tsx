@@ -79,3 +79,14 @@ export function CountInIcon({ size = 18 }: IconProps) {
     </svg>
   )
 }
+
+/** Three dots: opens a "more actions" menu. */
+export function MoreIcon({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  )
+}
