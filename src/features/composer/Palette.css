@@ -180,7 +180,7 @@ button.palette-view-toggle.is-on {
 
 /* The focused chord: its shape, how often it's used, and its tools. */
 .palette-detail {
-  flex: 0 1 auto;
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -191,11 +191,25 @@ button.palette-view-toggle.is-on {
   flex: none;
 }
 
+/*
+ * The text column has one width whatever chord it shows: hovering or selecting a chord must not
+ * resize the detail, or it flips between the chips' row and its own (and the chip under the
+ * pointer moves away, ending the hover that caused it: a flicker loop).
+ */
 .palette-detail-text {
   display: flex;
   flex-direction: column;
-  min-width: 4.5em;
+  flex: none;
+  width: 11rem;
+  min-width: 0;
   line-height: 1.25;
+}
+
+.palette-detail-name,
+.palette-uses {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .palette-detail-name {
@@ -209,10 +223,9 @@ button.palette-view-toggle.is-on {
   font-size: 0.75rem;
 }
 
-/* The picked-up chord says what to do next, in place (nothing above the parts shifts). */
+/* The picked-up chord says what to do next, in place (nothing above the parts shifts): it may wrap inside the column, which stays shorter than the diagram. */
 .palette-armed-note {
   color: var(--accent);
-  white-space: nowrap;
 }
 
 .palette-tools {
