@@ -112,7 +112,7 @@ export function Palette({ song, armedId, selectedChordId = null, onChordPointerD
                       )}
                       {showShapes && (
                         <span className="palette-shape" aria-hidden="true">
-                          <ChordDiagram frets={chord.frets} width={108} />
+                          <ChordDiagram frets={chord.frets} width={108} labels="below" />
                         </span>
                       )}
                       <span className="palette-name chord-name">{chord.name}</span>
