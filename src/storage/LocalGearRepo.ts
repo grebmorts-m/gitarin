@@ -8,12 +8,17 @@ type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /** The gear library saved in this browser (localStorage). Used in guest mode. */
 export class LocalGearRepo implements GearRepository {
-  private readonly storage: KeyValueStore
+  private readonly injected: KeyValueStore | undefined
   private readonly key: string
 
-  constructor(storage: KeyValueStore = localStorage, key = LOCAL_GEAR_KEY) {
-    this.storage = storage
+  constructor(storage?: KeyValueStore, key = LOCAL_GEAR_KEY) {
+    this.injected = storage
     this.key = key
+  }
+
+  /** Read lazily so importing this module never touches localStorage (absent in Node < 25). */
+  private get storage(): KeyValueStore {
+    return this.injected ?? localStorage
   }
 
   async load(): Promise<GearLibrary> {
